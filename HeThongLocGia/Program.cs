@@ -56,7 +56,7 @@ namespace EcommercePriceSystem
         {
             // Khởi tạo List để chứa dữ liệu về các sản phẩm đã khởi tạo
             List<Product> RawData = new List<Product>();
-
+            ProductBST bst = new ProductBST();
             // Giao diện người dùng ban đầu.
             while (true)
             {
@@ -78,11 +78,63 @@ namespace EcommercePriceSystem
                 {
                     case "1":
                         RawData = GenerateData(1000000);
-                        // Kiểm tra lại xem đã đủ số lượng sản phẩm như đã khởi tạo chưa!
+                        // Reset lại cây mới trước khi nạp dữ liệu
+                        bst = new ProductBST();
+                        foreach(Product item in RawData)
+                        {
+                            bst.Insert(item);
+                        }
+                        // Kiểm tra lại xem đã đủ số lượng sản phẩm như đã khởi tạo chưa.
                         System.Console.WriteLine($"Đã khởi tạo {RawData.Count} sản phẩm!!");
+                        System.Console.WriteLine($"Cây BST đã dựng xong: {bst.NodeCount} nút mức giá | Chiều cao cây: {bst.Height()}");                        
                         break;
-                    case "2": // Đợi 2 ông code xong thì tui sẽ code tiếp phần này!!!
-                        System.Console.WriteLine("Đang kết nối tính năng lọc giá và xếp hạng đánh giá ....");
+                    case "2": 
+                        // Kiểm tra nếu người dùng chưa nạp dữ liệu
+                        if (RawData.Count == 0)
+                        {
+                            System.Console.WriteLine("Dữ liệu chưa được nạp! Vui lòng nhấn phím 1 trước!");
+                            break;
+                        }
+
+                        // Cho người dùng nhập giá thấp nhất
+                        System.Console.WriteLine("Nhập giá thấp nhất (min): ");
+                        if (!double.TryParse(Console.ReadLine(), out double minPrice))
+                        {
+                            System.Console.WriteLine("Giá nhập không hợp lệ!");
+                            break;
+                        }
+
+                        // Cho người dùng nhập giá cao nhất
+                        System.Console.WriteLine("Nhập giá cao nhất (max): ");
+                        if (!double.TryParse(Console.ReadLine(), out double maxPrice))
+                        {
+                            System.Console.WriteLine("Giá nhập không hợp lệ!");
+                            break;
+                        }
+
+                        // Lọc bằng thuật toán BST và tự động xếp giá tăng dần
+                        List<Product> filtered = bst.RangeSearch(minPrice, maxPrice);
+
+                        // Sắp xếp bằng MergeSort (Rating giảm dần, nếu trùng rating xếp theo giá tăng dần)
+                        ProductSorter.MergeSort (filtered);
+
+                        // In ra màn hình của người dùng.
+
+                        // Cái này dùng để giới hạn lại số lượng thông tin sản phẩm được in ra. Nếu như có 300000 sản
+                        // phẩm mà in hết ra màn hình thì lại ngốn tài nguyên, nên lấy min là 15 sản phẩm in ra tượng trưng
+                        // thôi! Nếu bé hơn 15 thì in ra sô lượng bé hơn.
+                        int display_limit = Math.Min(15, filtered.Count); 
+                        for (int i = 0; i < display_limit; i++)
+                        {
+                            // Tự động gọi cái override ToString() trong file Product.cs
+                            System.Console.WriteLine(filtered [i]);
+                        }
+                        // if này để thông báo cho người dùng còn lại bao nhiêu sản phẩm chưa được in ra màn hình
+                        // Nếu trong trường hợp số sản phẩm nhiều hơn 15.
+                        if (filtered.Count > display_limit)
+                        {
+                           System.Console.WriteLine($" ... (và {filtered.Count - display_limit} sản phẩm khác!) "); 
+                        }
                         break;
                     case "3":
                         // Kiểm tra xem bên trong đã có dữ liệu chưa mới chạy case 3 để test được.
@@ -91,15 +143,32 @@ namespace EcommercePriceSystem
                             System.Console.WriteLine("Chưa có dữ liệu được nạp! Vui lòng quay lại nhấn phím 1 để tạo dữ liệu!");
                             break;
                         }
-                        // Khởi tạo đồng hồ bấm giờ
-                        Stopwatch sw = Stopwatch.StartNew();
-                        // TODO: Gọi hàm BST lọc khoảng giá ở đây.
-                        // TODO: Gọi hàm sắp xếp MergeSort ở đây.
+                        // Lấy khoảng giá từ 150k - 350k để test/
+                        double testMin = 150000;
+                        double testMax = 350000;
 
-                        //Dừng đồng hồ sau khi thuật toán chạy xong.
+                        // TEST 1: Dùng BST + MergeSort
+                        Stopwatch sw = Stopwatch.StartNew();
+                        List<Product> bstResult = bst.RangeSearch(testMin, testMax);
+                        ProductSorter.MergeSort(bstResult);
                         sw.Stop();
-                        // Dùng thuộc tính sau để lấy số ms mà hệ thống vừa tiêu tốn.
-                        System.Console.WriteLine($"Thời gian thực thi: {sw.ElapsedMilliseconds} ms ");
+                        double bstTime = sw.Elapsed.TotalMilliseconds;
+
+                        // TEST 2: Dùng LinearFilter + MergeSort
+                        sw.Restart();
+                        List<Product> linearResult = ProductSorter.LinearFilter(RawData, testMin, testMax);
+                        ProductSorter.MergeSort(linearResult);
+                        sw.Stop();
+                        double linearTime = sw.Elapsed.TotalMilliseconds;
+
+                        // 
+                        Console.WriteLine($"=== KẾT QUẢ BENCHMARK (Khoảng giá {testMin:N0} - {testMax:N0}) ===");
+                        Console.WriteLine($"1. BST + MergeSort: {bstTime:F4} ms (Tìm thấy {bstResult.Count} SP)");
+                        Console.WriteLine($"2. LinearFilter + MergeSort: {linearTime:F4} ms (Tìm thấy {linearResult.Count} SP)");
+                        if (bstTime > 0)
+                        {
+                            Console.WriteLine($" => BST nhanh hơn gấp {linearTime / bstTime:F2} lần!");
+                        }
                         break;
                     default:
                         System.Console.WriteLine("Không có chức năng mà bạn chọn! Vui lòng chọn lại!");
