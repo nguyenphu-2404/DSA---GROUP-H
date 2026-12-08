@@ -1,12 +1,10 @@
 ﻿using System.Collections.Generic;
-using System; // Updated-1 by Khoi
 
 namespace EcommercePriceSystem
 {
     /// <summary>
     /// Nút của cây. Mỗi nút đại diện cho MỘT mức giá duy nhất
     /// và chứa danh sách tất cả sản phẩm có cùng mức giá đó.
-    /// Việc này làm cho cây gọn đi do nếu đầu vào chỉ có 10 mức giá thì chỉ có 10 nút!!!
     /// </summary>
     public class BSTNode
     {
@@ -23,86 +21,57 @@ namespace EcommercePriceSystem
 
     /// <summary>
     /// Cây tìm kiếm nhị phân theo khóa Price (tự cài đặt 100%).
-    /// Tính chất bất biến: với mọi nút u, khóa cây con trái < u < khóa cây con phải.
     /// </summary>
     public class ProductBST
     {
-        // private dùng để giữ cho biến này bên trong class không bị lọt ra ngoài đề phòng
-        // đề phòng trường hợp gán bậy bst.root = null là mất luôn dữ liệu của các nút dưới!  
-        private BSTNode root; 
-        // Đếm tổng số sản phẩm đã được nạp vào cây. Được phép get để in ra thống kê, nhưng
-        // chỉ nội bộ trong class này mới được tăng biến đếm mỗi lần chen vào hàng - private.
-        public int Count { get; private set; }
-        // Đếm số node chứa từng mức giá khác nhau
-        public int NodeCount { get; private set; }
+        private BSTNode root;
+
+        public int Count { get; private set; }   // Tổng số sản phẩm đã chèn
+        public int NodeCount { get; private set; } // Số nút (số mức giá khác nhau)
 
         /// <summary>
-        /// Chèn sản phẩm vào cây. Dùng vòng lặp (không đệ quy) để tránh
-        /// tràn ngăn xếp nếu cây bị lệch.
-        /// Lưu ý: hàm Insert chỉ xử lý cho một sản phẩm duy nhất trong mỗi lần thực hiện. Nên nó sẽ
-        /// được gọi đi gọi lại n lần với n sản phẩm được tạo
+        /// Chèn sản phẩm vào cây. Dùng vòng lặp (không đệ quy) để tránh tràn ngăn xếp nếu cây bị lệch.
         /// </summary>
         public void Insert(Product p)
         {
-            // Bỏ qua sản phẩm không tồn tại để tránh NullReferenceException
-            if (p == null) return;
-            // Tăng biến số lượng sản phẩm
-            Count++;
+            if (p == null) return; // Bỏ qua sản phẩm rỗng để tránh NullReferenceException
 
-            // dòng if này chỉ chạy đúng 1 lần cho sản phẩm đầu tiên được thêm vào để đặt làm root.
-            // Vì lúc này root đang trống hoàn toàn
+            Count++;
+                
             if (root == null)
             {
-                // Đặt giá của sản phẩm đầu tiên là root
                 root = new BSTNode(p.Price);
-                // Thêm sản phẩm p vào bên trong Items của nút gốc vừa dựng.
                 root.Items.Add(p);
-                // Tăng biến số lượng Node.
                 NodeCount++;
                 return;
             }
 
-            // Dùng một biến cur (current - nút hiện tại đang đứng) để di chuyển thay cho root.
             BSTNode cur = root;
-            // while chạy qua từng tầng của cây cho đến khi tìm được chỗ để đặt p, gặp return thoát khỏi Insert.
             while (true)
             {
-                // Nếu giá của sản phẩm bằng giá node
                 if (p.Price == cur.Price)
                 {
-                    // Trùng giá: không tạo nút mới, gom vào danh sách của nút hiện tại
+                    // Trùng giá: KHÔNG tạo nút mới, gom vào danh sách của nút hiện tại
                     cur.Items.Add(p);
-                    // Thêm vào xong thì return thoát hàm Insert
                     return;
                 }
-                // Nếu giá sản phẩm nhỏ hơn giá nút
                 else if (p.Price < cur.Price)
                 {
-                    // Nhánh bên trái chưa có thêm node thì tạo thêm
                     if (cur.Left == null)
                     {
-                        // Khởi tạo node mới bên trái
                         cur.Left = new BSTNode(p.Price);
-                        // thêm sản phẩm p vào list.
                         cur.Left.Items.Add(p);
-                        // tăng số lượng node lên
                         NodeCount++;
                         return;
                     }
-                    // nếu bên trái có nhánh thì di chuyển biến cur xuống node bên trái dưới nó.
                     cur = cur.Left;
                 }
-                // Trường hợp còn lại là giá của p lớn hơn giá của node.
                 else
                 {
-                    // Nếu chưa có node bên phải phía dưới thì tạo thêm
                     if (cur.Right == null)
                     {
-                        // Khởi tạo thêm node phía dướ bên phải
                         cur.Right = new BSTNode(p.Price);
-                        // Thêm p vào list
                         cur.Right.Items.Add(p);
-                        // Tăng số lượng node lên
                         NodeCount++;
                         return;
                     }
@@ -119,14 +88,9 @@ namespace EcommercePriceSystem
         /// </summary>
         public List<Product> RangeSearch(double min, double max)
         {
-            // Khởi tạo một list để đi xuyên suốt hàm Search bên dưới, nhặt được cái nào thoả
-            // điều kiện là cho vào result.
             List<Product> result = new List<Product>();
-            // Nếu người dùng nhập min > max thì trả về luôn cái list rỗng, khỏi phải duyệt.
-            if (min > max) return result;
-            // Đưa min, max, root và cái giỏ hàng result chứa sản phẩm cho hàm Search.
+            if (min > max) return result; // Ca biên: khoảng giá không hợp lệ
             Search(root, min, max, result);
-            // Sau khi hàm Search thực thi xong thì trả kết quả về cho Program.
             return result;
         }
 
@@ -151,7 +115,7 @@ namespace EcommercePriceSystem
                 Search(node.Right, min, max, result);
         }
 
-        /// <summary> Chiều cao cây (dùng để minh họa cây có cân bằng hay không).</summary>
+        /// <summary>Chiều cao cây (dùng để minh họa cây có cân bằng hay không).</summary>
         public int Height()
         {
             return Height(root);
@@ -163,6 +127,123 @@ namespace EcommercePriceSystem
             int l = Height(node.Left);
             int r = Height(node.Right);
             return 1 + (l > r ? l : r);
+        }
+        // ================= CRUD: ĐỌC / SỬA / XÓA =================
+        // (Create = Insert, Read = FindByPrice + RangeSearch, Update = UpdatePrice, Delete = Remove)
+
+        /// <summary>
+        /// ĐỌC: tìm nút có đúng mức giá price. Không có thì trả về null. O(h).
+        /// </summary>
+        private BSTNode FindNode(double price)
+        {
+            BSTNode cur = root;
+            while (cur != null)
+            {
+                if (price == cur.Price) return cur;
+                cur = (price < cur.Price) ? cur.Left : cur.Right;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// ĐỌC: lấy tất cả sản phẩm có đúng mức giá price (không có thì trả về danh sách rỗng).
+        /// Trả về BẢN SAO để bên ngoài không làm hỏng danh sách bên trong nút.
+        /// </summary>
+        public List<Product> FindByPrice(double price)
+        {
+            BSTNode node = FindNode(price);
+            if (node == null) return new List<Product>();
+            return new List<Product>(node.Items);
+        }
+
+        /// <summary>
+        /// XÓA: xóa một sản phẩm khỏi cây. Trả về true nếu xóa được, false nếu không tìm thấy.
+        /// Bước 1: bỏ sản phẩm khỏi danh sách Items của nút cùng giá.
+        /// Bước 2: nếu Items rỗng thì nút không còn ý nghĩa, xóa hẳn nút khỏi cây.
+        /// Lưu ý: chỉ xóa khỏi CÂY, không xóa khỏi danh sách RawData của chương trình.
+        /// </summary>
+        public bool Remove(Product p)
+        {
+            if (p == null) return false;
+
+            BSTNode node = FindNode(p.Price);
+            if (node == null) return false;
+
+            // List.Remove so sánh theo tham chiếu (Product không override Equals),
+            // nên chỉ xóa đúng đối tượng p. Các phần tử còn lại giữ nguyên thứ tự.
+            if (!node.Items.Remove(p)) return false;
+            Count--;
+
+            // Nút hết sản phẩm thì gỡ nút khỏi cây
+            if (node.Items.Count == 0)
+            {
+                DeleteNode(p.Price);
+                NodeCount--;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Xóa hẳn nút có khóa price khỏi cây (dùng vòng lặp). Có 3 trường hợp:
+        /// TH1: nút là lá, gỡ nút.
+        /// TH2: nút có 1 con, nối con đó lên nút cha.
+        /// TH3: nút có 2 con, thay bằng NÚT KẾ CẬN (nút nhỏ nhất ở cây con phải).
+        /// </summary>
+        private void DeleteNode(double price)
+        {
+            // Tìm nút cần xóa và nút cha của nó
+            BSTNode parent = null;
+            BSTNode node = root;
+            while (node != null && node.Price != price)
+            {
+                parent = node;
+                node = (price < node.Price) ? node.Left : node.Right;
+            }
+            if (node == null) return;
+
+            if (node.Left != null && node.Right != null)
+            {
+                // TH3: tìm nút kế cận = nút trái nhất của cây con phải.
+                // Chọn nó vì là giá lớn hơn kế tiếp, đặt vào vị trí này vẫn giữ đúng: trái < nút < phải.
+                BSTNode succParent = node;
+                BSTNode succ = node.Right;
+                while (succ.Left != null)
+                {
+                    succParent = succ;
+                    succ = succ.Left;
+                }
+
+                // Chép khóa và danh sách sản phẩm của nút kế cận lên nút cần xóa
+                node.Price = succ.Price;
+                node.Items = succ.Items;
+
+                // Gỡ nút kế cận khỏi vị trí cũ (nó không có con trái, chỉ có thể có con phải)
+                if (succParent.Left == succ) succParent.Left = succ.Right;
+                else succParent.Right = succ.Right;
+                return;
+            }
+
+            // TH1 + TH2: có tối đa 1 con. Nếu không có con trái thì lấy con phải (có thể là null = lá).
+            BSTNode child = (node.Left != null) ? node.Left : node.Right;
+            if (parent == null) root = child;               // xóa chính nút gốc
+            else if (parent.Left == node) parent.Left = child;
+            else parent.Right = child;
+        }
+
+        /// <summary>
+        /// SỬA: đổi giá của sản phẩm. Vì cây sắp xếp theo giá nên phải xóa sản phẩm khỏi vị trí cũ
+        /// (theo giá cũ) rồi chèn lại theo giá mới. Trả về false nếu giá mới không hợp lệ
+        /// (âm hoặc NaN) hoặc không tìm thấy sản phẩm trong cây; khi đó sản phẩm giữ nguyên.
+        /// (Sửa Name hoặc Rating thì không ảnh hưởng cây, chỉ cần gán trực tiếp.)
+        /// </summary>
+        public bool UpdatePrice(Product p, double newPrice)
+        {
+            // !(newPrice >= 0) chặn được cả giá âm lẫn NaN (vì NaN >= 0 cho kết quả false)
+            if (p == null || !(newPrice >= 0)) return false;
+            if (!Remove(p)) return false;   // phải xóa TRƯỚC khi đổi giá, vì Remove tìm theo giá cũ
+            p.Price = newPrice;
+            Insert(p);
+            return true;
         }
     }
 }
