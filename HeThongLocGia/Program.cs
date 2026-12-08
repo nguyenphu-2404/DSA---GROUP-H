@@ -12,18 +12,32 @@ namespace EcommercePriceSystem
             List<Product> P = new List<Product>(count);
             // Khởi tạo random dữ liệu.
             Random rnd = new Random();
-            // Khởi tạo 2 mảng chứa giá và các đánh giá tiêu chuẩn.
-            double[] price_p = {50000, 100000, 150000, 200000, 250000, 300000, 350000, 400000, 450000, 500000};
+
+            // CẢI TIẾN DỮ LIỆU THỰC NGHIỆM
+            // Code cũ: dùng 10 mức giá cố định -> 1.000.000 SP bị dồn quá nhiều vào 10 nút (~100.000 SP/nút)
+            // gây lệch (bias) và giảm hiệu quả tỉa nhánh.
+            // Cải tiến: Mở rộng nút ra và trải dài mức giá từ 10.000đ - 5.000.000đ (bước nhảy 1.000đ, tối đa
+            // 4.991 mức giá) sát với phân khúc mua sắm thực tế trên sàn TMĐT.
+            // double[] price_p = {50000, 100000, 150000, 200000, 250000, 300000, 350000, 400000, 450000, 500000};
+
+            // Khởi tạo các mức độ đánh giá sản phẩm
             double[] rate_p = {4.0, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.0};
+
+            // Tổng quát hoá ID thành Dn theo số lượng count (VD: 15 -> D2 ; 10000 -> D5)
+            int digits = Math.Max(1, count.ToString().Length);
+            string IDformat = "D" + digits;
+
             // Khởi tạo vòng lặp để đưa các thuộc tính của sản phẩm vào trong mảng
             for (int i = 0 ; i < count ; i++)
             {
-                // D5 để cho có 5 khoảng trống. VD: SP00001
-                string id = "SP" + (i+1).ToString("D5");
+                // Dn để cho có n khoảng trống. VD: SP00001 -> D5
+                string id = "SP" + (i+1).ToString(IDformat);
                 // Gán sản phẩm và chỉ số.
                 string name = "Sản phẩm " + (i+1);
-                // Lấy ngẫu nhiên 1 giá trong price_p gán vào cho biến price
-                double price = price_p[rnd.Next(price_p.Length)];
+                // Code cũ: Lấy ngẫu nhiên 1 giá trong 10 mức giá cố định price_p
+                // double price = price_p[rnd.Next(price_p.Length)];
+                // Code mới: Sinh ngẫu nhiên mức giá từ 10.000đ đến 5.000.000đ (step 1.000đ -> tối đa 4.991 nút)
+                double price = rnd.Next(10, 5001) * 1000.0;
                 // Lấy ngẫu nhiên 1 đánh giá trong rating_p gán vào cho biến rating
                 double rating = rate_p[rnd.Next(rate_p.Length)];
                 // Thêm toàn bộ những thuộc tính phía trên vào phần tử thứ i của sản phẩm trong P.
@@ -54,6 +68,8 @@ namespace EcommercePriceSystem
         }
         static void Main (string[] args)
         {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+
             // Khởi tạo List để chứa dữ liệu về các sản phẩm đã khởi tạo
             List<Product> RawData = new List<Product>();
             ProductBST bst = new ProductBST();
@@ -119,6 +135,7 @@ namespace EcommercePriceSystem
                         ProductSorter.MergeSort (filtered);
 
                         // In ra màn hình của người dùng.
+                        System.Console.WriteLine($"\nTìm thấy {filtered.Count} sản phẩm trong khoảng [{minPrice:N0} - {maxPrice:N0}]: ");
 
                         // Cái này dùng để giới hạn lại số lượng thông tin sản phẩm được in ra. Nếu như có 300000 sản
                         // phẩm mà in hết ra màn hình thì lại ngốn tài nguyên, nên lấy min là 15 sản phẩm in ra tượng trưng
@@ -129,6 +146,7 @@ namespace EcommercePriceSystem
                             // Tự động gọi cái override ToString() trong file Product.cs
                             System.Console.WriteLine(filtered [i]);
                         }
+
                         // if này để thông báo cho người dùng còn lại bao nhiêu sản phẩm chưa được in ra màn hình
                         // Nếu trong trường hợp số sản phẩm nhiều hơn 15.
                         if (filtered.Count > display_limit)
@@ -147,29 +165,75 @@ namespace EcommercePriceSystem
                         double testMin = 150000;
                         double testMax = 350000;
 
-                        // TEST 1: Dùng BST + MergeSort
+                        // === CODE Cũ ===
+                        // Khi nhóm cho chạy thử thì kết quả in ra "BST nhanh hơn 0.93 lần" tức chậm hơn Linear
+                        // Nguyên nhân là do gộp cả thời gian lọc + MergeSort (~450ms) làm chi phí sắp xếp đè lên
+                        // hoàn toàn tốc độ tìm kiếm của BST (~2.95ms)
+                        // Đồng thời nhóm thiếu bước chạy nháp khiến luồng BST trước phải gánh thêm cả độ trễ biên dịch
+                        // tức thì lần đầu của .NET
+                        // => Nhóm khắc phục bằng cách thêm vào phần Warm-up trước khi bấm giờ và tách riêng đồng hồ
+                        // đo bước Lọc (RangeSearch với LinearFilter) với bước Sắp Xếp.
+
+                        // // TEST 1: Dùng BST + MergeSort
+                        // Stopwatch sw = Stopwatch.StartNew();
+                        // List<Product> bstResult = bst.RangeSearch(testMin, testMax);
+                        // ProductSorter.MergeSort(bstResult);
+                        // sw.Stop();
+                        // double bstTime = sw.Elapsed.TotalMilliseconds;
+
+                        // // TEST 2: Dùng LinearFilter + MergeSort
+                        // sw.Restart();
+                        // List<Product> linearResult = ProductSorter.LinearFilter(RawData, testMin, testMax);
+                        // ProductSorter.MergeSort(linearResult);
+                        // sw.Stop();
+                        // double linearTime = sw.Elapsed.TotalMilliseconds;
+
+                        // Console.WriteLine($"=== KẾT QUẢ BENCHMARK (Khoảng giá {testMin:N0} - {testMax:N0}) ===");
+                        // Console.WriteLine($"1. BST + MergeSort: {bstTime:F4} ms (Tìm thấy {bstResult.Count} SP)");
+                        // Console.WriteLine($"2. LinearFilter + MergeSort: {linearTime:F4} ms (Tìm thấy {linearResult.Count} SP)");
+                        // if (bstTime > 0)
+                        // {
+                        //     Console.WriteLine($" => BST nhanh hơn gấp {linearTime / bstTime:F2} lần!");
+                        // }
+
+                        // ==== CODE Mới: Thêm vào Warm-up và tách riêng việc Lọc và Sắp xếp ===
+                        // Chạy nháp (Warm-up) để .NET biên dịch sẵn mã máy cho cả 2 hàm
+                        bst.RangeSearch(testMin, testMax);
+                        ProductSorter.LinearFilter(RawData, testMin, testMax);
+
+                        // Đo luồng BST + MergeSort (tách 2 đồng hồ)
                         Stopwatch sw = Stopwatch.StartNew();
                         List<Product> bstResult = bst.RangeSearch(testMin, testMax);
+                        sw.Stop();
+                        double bstFilterTime = sw.Elapsed.TotalMilliseconds;
+
+                        sw.Restart();
                         ProductSorter.MergeSort(bstResult);
                         sw.Stop();
-                        double bstTime = sw.Elapsed.TotalMilliseconds;
+                        double bstSortTime = sw.Elapsed.TotalMilliseconds;
 
-                        // TEST 2: Dùng LinearFilter + MergeSort
+                        // Đo luồng LinearFilter + MergeSort (tách 2 đồng hồ)
                         sw.Restart();
                         List<Product> linearResult = ProductSorter.LinearFilter(RawData, testMin, testMax);
+                        sw.Stop();
+                        double linearFilterTime = sw.Elapsed.TotalMilliseconds;
+
+                        sw.Restart();
                         ProductSorter.MergeSort(linearResult);
                         sw.Stop();
-                        double linearTime = sw.Elapsed.TotalMilliseconds;
+                        double linearSortTime = sw.Elapsed.TotalMilliseconds;
 
-                        // 
-                        Console.WriteLine($"=== KẾT QUẢ BENCHMARK (Khoảng giá {testMin:N0} - {testMax:N0}) ===");
-                        Console.WriteLine($"1. BST + MergeSort: {bstTime:F4} ms (Tìm thấy {bstResult.Count} SP)");
-                        Console.WriteLine($"2. LinearFilter + MergeSort: {linearTime:F4} ms (Tìm thấy {linearResult.Count} SP)");
-                        if (bstTime > 0)
+                        // Xuất bảng đối chứng chi tiết từng công đoạn
+                        Console.WriteLine($"\n=== KẾT QUẢ BENCHMARK (Khoảng giá {testMin:N0} - {testMax:N0}) ===");
+                        Console.WriteLine($"[1. Bước Lọc]  BST: {bstFilterTime:F4} ms | Linear: {linearFilterTime:F4} ms (Khớp {bstResult.Count} SP)");
+                        if (bstFilterTime > 0)
                         {
-                            Console.WriteLine($" => BST nhanh hơn gấp {linearTime / bstTime:F2} lần!");
+                            Console.WriteLine($"    => Riêng bước Lọc: BST nhanh hơn gấp {linearFilterTime / bstFilterTime:F2} lần!");
                         }
+                        Console.WriteLine($"[2. MergeSort] BST: {bstSortTime:F4} ms | Linear: {linearSortTime:F4} ms");
+                        Console.WriteLine($"[3. Tổng cộng] BST + Sort: {(bstFilterTime + bstSortTime):F4} ms | Linear + Sort: {(linearFilterTime + linearSortTime):F4} ms");
                         break;
+
                     default:
                         System.Console.WriteLine("Không có chức năng mà bạn chọn! Vui lòng chọn lại!");
                         break;
