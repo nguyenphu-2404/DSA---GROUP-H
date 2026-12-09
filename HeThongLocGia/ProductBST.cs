@@ -243,8 +243,13 @@ namespace EcommercePriceSystem
         /// </summary>
         public bool UpdatePrice(Product p, double newPrice)
         {
-            // !(newPrice >= 0) chặn được cả giá âm lẫn NaN (vì NaN >= 0 cho kết quả false)
-            if (p == null || !(newPrice >= 0)) return false;
+            // Code cũ: !(newPrice >= 0) chỉ chặn được giá âm và NaN, để lọt Infinity
+            // làm sản phẩm bị Remove khỏi cây nhưng lại bị Insert từ chối (lỗi TC27).
+            // if (p == null || !(newPrice >= 0)) return false;
+
+            // Code mới: Đồng bộ điều kiện chặn null, giá âm, NaN và Infinity với hàm Insert
+            if (p == null || !(newPrice >= 0) || double.IsInfinity(newPrice)) return false;
+                        
             if (!Remove(p)) return false;   // phải xóa TRƯỚC khi đổi giá, vì Remove tìm theo giá cũ
             p.Price = newPrice;
             Insert(p);
