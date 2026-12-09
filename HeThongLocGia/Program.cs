@@ -196,12 +196,16 @@ namespace EcommercePriceSystem
                         //     Console.WriteLine($" => BST nhanh hơn gấp {linearTime / bstTime:F2} lần!");
                         // }
 
-                        // ==== CODE Mới: Thêm vào Warm-up và tách riêng việc Lọc và Sắp xếp ===
-                        // Chạy nháp (Warm-up) để .NET biên dịch sẵn mã máy cho cả 2 hàm
+                        // ==== CODE MỚI: Thêm vào Warm-up và tách riêng việc Lọc và Sắp xếp ====
+                        // Cập nhật luồng đối chứng sang LinearFilter + InsertionSort O(k^2)
+                        // Chạy nháp (Warm-up) trên mẫu nhỏ để .NET biên dịch JIT sẵn cả 4 hàm
                         bst.RangeSearch(testMin, testMax);
                         ProductSorter.LinearFilter(RawData, testMin, testMax);
+                        var warmUpSample = new List<Product> { RawData[0], RawData[1] };
+                        ProductSorter.MergeSort(new List<Product>(warmUpSample));
+                        ProductSorter.InsertionSort(new List<Product>(warmUpSample));
 
-                        // Đo luồng BST + MergeSort (tách 2 đồng hồ)
+                        // Đo luồng tối ưu: BST (RangeSearch) + MergeSort (tách ra thành 2 đồng hồ)
                         Stopwatch sw = Stopwatch.StartNew();
                         List<Product> bstResult = bst.RangeSearch(testMin, testMax);
                         sw.Stop();
@@ -212,26 +216,37 @@ namespace EcommercePriceSystem
                         sw.Stop();
                         double bstSortTime = sw.Elapsed.TotalMilliseconds;
 
-                        // Đo luồng LinearFilter + MergeSort (tách 2 đồng hồ)
+                        // Đo luồng cơ sở (Baseline): LinearFilter + InsertionSort (tách 2 đồng hồ)
                         sw.Restart();
                         List<Product> linearResult = ProductSorter.LinearFilter(RawData, testMin, testMax);
                         sw.Stop();
                         double linearFilterTime = sw.Elapsed.TotalMilliseconds;
 
                         sw.Restart();
-                        ProductSorter.MergeSort(linearResult);
+                        ProductSorter.InsertionSort(linearResult);
                         sw.Stop();
                         double linearSortTime = sw.Elapsed.TotalMilliseconds;
 
-                        // Xuất bảng đối chứng chi tiết từng công đoạn
+                        // 4. Xuất bảng đối chứng chi tiết từng công đoạn
+                        double totalBst = bstFilterTime + bstSortTime;
+                        double totalLinear = linearFilterTime + linearSortTime;
+
                         Console.WriteLine($"\n=== KẾT QUẢ BENCHMARK (Khoảng giá {testMin:N0} - {testMax:N0}) ===");
-                        Console.WriteLine($"[1. Bước Lọc]  BST: {bstFilterTime:F4} ms | Linear: {linearFilterTime:F4} ms (Khớp {bstResult.Count} SP)");
+                        Console.WriteLine($"[1. Bước Lọc]     BST: {bstFilterTime:F4} ms | Linear: {linearFilterTime:F4} ms (Khớp {bstResult.Count:N0} SP)");
                         if (bstFilterTime > 0)
                         {
-                            Console.WriteLine($"    => Riêng bước Lọc: BST nhanh hơn gấp {linearFilterTime / bstFilterTime:F2} lần!");
+                            Console.WriteLine($"   => Riêng bước Lọc: BST nhanh hơn gấp {linearFilterTime / bstFilterTime:F2} lần!");
                         }
-                        Console.WriteLine($"[2. MergeSort] BST: {bstSortTime:F4} ms | Linear: {linearSortTime:F4} ms");
-                        Console.WriteLine($"[3. Tổng cộng] BST + Sort: {(bstFilterTime + bstSortTime):F4} ms | Linear + Sort: {(linearFilterTime + linearSortTime):F4} ms");
+                        Console.WriteLine($"[2. Bước Sắp xếp] MergeSort: {bstSortTime:F4} ms | InsertionSort: {linearSortTime:F4} ms");
+                        if (bstSortTime > 0)
+                        {
+                            Console.WriteLine($"   => Riêng bước Sắp xếp: MergeSort nhanh hơn gấp {linearSortTime / bstSortTime:F2} lần!");
+                        }
+                        Console.WriteLine($"[3. Tổng cộng]    BST + MergeSort: {totalBst:F4} ms | Linear + InsertionSort: {totalLinear:F4} ms");
+                        if (totalBst > 0)
+                        {
+                            Console.WriteLine($"   => Toàn quy trình: Kiến trúc tối ưu nhanh hơn gấp {totalLinear / totalBst:F2} lần!");
+                        }
                         break;
 
                     default:
