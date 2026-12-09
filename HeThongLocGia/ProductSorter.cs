@@ -4,16 +4,20 @@ using System;
 namespace EcommercePriceSystem
 {
     // - MergeSort: xếp giảm dần theo Rating, O(k log k), ổn định.
+    // - InsertionSort: xếp giảm dần theo Rating, O(k^2), ổn định (dùng làm mốc đối chứng với MergeSort).
     // - LinearFilter: lọc khoảng giá tuần tự O(n), dùng để so tốc độ với BST.
     public class ProductSorter
     {
         // Merge Sort giảm dần theo Rating, O(k log k) mọi trường hợp.
         // Sắp xếp trực tiếp trên danh sách đầu vào và trả về chính nó.
-        // Ca biên: null -> danh sách rỗng mới; rỗng hoặc 1 phần tử -> trả về nguyên trạng.
+        // Ca biên: null -> danh sách rỗng mới; lọc bỏ phần tử null bên trong; rỗng hoặc 1 phần tử -> trả về nguyên trạng.
         public static List<Product> MergeSort(List<Product> products)
         {
             if (products == null)
                 return new List<Product>();
+
+            // Lọc bỏ phần tử null bên trong danh sách (nếu có) để tránh NullReferenceException
+            products.RemoveAll(p => p == null);
 
             if (products.Count <= 1)
                 return products;
@@ -73,6 +77,37 @@ namespace EcommercePriceSystem
             // Chép phần còn lại của nửa phải (nếu có)
             while (j < n2)
                 result[k++] = rightList[j++];
+        }
+
+        // Insertion Sort (Sắp xếp chèn) giảm dần theo Rating, độ phức tạp trung bình & xấu nhất O(k^2), không gian phụ O(1).
+        // Dùng làm mốc đối chứng trực tiếp với MergeSort O(k log k) trong luồng truyền thống (LinearFilter + InsertionSort).
+        public static List<Product> InsertionSort(List<Product> products)
+        {
+            if (products == null)
+                return new List<Product>();
+
+            // Lọc bỏ phần tử null bên trong danh sách (nếu có) để đồng bộ độ an toàn với MergeSort và LinearFilter
+            products.RemoveAll(p => p == null);
+
+            if (products.Count <= 1)
+                return products;
+
+            for (int i = 1; i < products.Count; i++)
+            {
+                Product key = products[i];
+                int j = i - 1;
+
+                // Giữ tính ổn định: chỉ dịch phần tử sang phải khi Rating nhỏ hơn hẳn (<) key.Rating.
+                // Nếu Rating bằng nhau thì dừng lại để giữ nguyên thứ tự xuất hiện ban đầu.
+                while (j >= 0 && products[j].Rating < key.Rating)
+                {
+                    products[j + 1] = products[j];
+                    j--;
+                }
+                products[j + 1] = key;
+            }
+
+            return products;
         }
 
         // Lọc sản phẩm có giá trong [min, max] bằng duyệt tuần tự, O(n).
