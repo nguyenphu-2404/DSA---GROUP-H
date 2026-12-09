@@ -34,7 +34,12 @@ namespace EcommercePriceSystem
         /// </summary>
         public void Insert(Product p)
         {
-            if (p == null) return; // Bỏ qua sản phẩm rỗng để tránh NullReferenceException
+            // Code cũ: chỉ xử lý các giá trị null, loại bỏ chúng!
+            // Hạn chế: Không xử lý được các giá trị giá âm, NaN, Infinity!
+            // if (p == null) return; // Bỏ qua sản phẩm rỗng để tránh NullReferenceException
+
+            // Code mới: Xử lý null, giá âm, NaN, Infinity! Tránh sập chương trình!!
+            if(p == null || !(p.Price >= 0) || double.IsInfinity(p.Price)) return;
 
             Count++;
                 
