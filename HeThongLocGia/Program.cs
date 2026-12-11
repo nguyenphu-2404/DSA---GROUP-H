@@ -73,6 +73,12 @@ namespace EcommercePriceSystem
             // Khởi tạo List để chứa dữ liệu về các sản phẩm đã khởi tạo
             List<Product> RawData = new List<Product>();
             ProductBST bst = new ProductBST();
+
+            // Khởi tạo giá trị min và max của khoảng giá. Đề phòng khi người dùng chọn case 3  
+            // sau khi chọn case 1 thay vì case 2 trước để gán lại 2 giá trị min max của khoảng giá.
+            double testMin = 150000;
+            double testMax = 350000;
+
             // Giao diện người dùng ban đầu.
             while (true)
             {
@@ -127,6 +133,9 @@ namespace EcommercePriceSystem
                             System.Console.WriteLine("Giá nhập không hợp lệ!");
                             break;
                         }
+                        // Lưu lại khoảng giá vừa nhập để dùng cho case 3
+                        testMin = minPrice;
+                        testMax = maxPrice;
 
                         // Lọc bằng thuật toán BST và tự động xếp giá tăng dần
                         List<Product> filtered = bst.RangeSearch(minPrice, maxPrice);
@@ -161,9 +170,6 @@ namespace EcommercePriceSystem
                             System.Console.WriteLine("Chưa có dữ liệu được nạp! Vui lòng quay lại nhấn phím 1 để tạo dữ liệu!");
                             break;
                         }
-                        // Lấy khoảng giá từ 150k - 350k để test/
-                        double testMin = 150000;
-                        double testMax = 350000;
 
                         // === CODE Cũ ===
                         // Khi nhóm cho chạy thử thì kết quả in ra "BST nhanh hơn 0.93 lần" tức chậm hơn Linear
