@@ -135,6 +135,9 @@ Trong quá trình chạy thử nghiệm trên tập 1 triệu bản ghi, file `P
 3. **Cập nhật luồng đối chứng sang `LinearFilter + InsertionSort` và chuẩn hóa hiển thị:**
    - **Vấn đề:** Nếu cả hai bên đều dùng `MergeSort` thì thực chất chỉ mới so sánh mỗi khâu tìm kiếm. Bên cạnh đó, màn hình Console trên Windows mặc định bị lỗi hiển thị dấu tiếng Việt.
    - **Cách sửa:** Đổi luồng đối chứng sang `LinearFilter + InsertionSort` (O(N + k^2)) để thấy rõ mức chênh lệch khi kết hợp cấu trúc cây và thuật toán sắp xếp O(k log k). Khoảng giá test được giữ ở mức `150.000đ – 350.000đ` (~40.000 sản phẩm) để `InsertionSort` chạy mất vài giây — đủ tạo cách biệt rõ ràng (nhanh hơn khoảng 200–360 lần tùy cấu hình máy) mà không làm treo máy khi chạy demo. Ngoài ra, nhóm bổ sung `Console.OutputEncoding = Encoding.UTF8` ở đầu hàm `Main` và in thêm tổng số lượng sản phẩm khớp điều kiện ở chức năng lọc phím `2`.
+4. **Liên kết khoảng giá nhập ở Chức năng 2 với Chức năng 3:**
+   - **Vấn đề:** Ở bản trước, hai biến `testMin` và `testMax` được khai báo cục bộ và gán cứng `150.000đ - 350.000đ` ngay trong `case "3"`. Do đó chức năng Benchmark bị tách rời với khoảng giá người dùng vừa nhập ở phím `2`, không thể đo tốc độ trực tiếp trên khoảng giá vừa tra cứu.
+   - **Cách sửa:** Đưa khai báo `testMin` và `testMax` ra ngoài vòng lặp `while` ở đầu hàm `Main` (giữ mốc mặc định `150.000đ - 350.000đ` phòng trường hợp bấm thẳng phím `3` trước khi chạy phím `2`). Trong `case "2"`, ngay sau khi kiểm tra hợp lệ bằng `double.TryParse`, gán `testMin = minPrice;` và `testMax = maxPrice;` để lưu lại khoảng giá mới nhất vào bộ nhớ, đồng thời xóa hai dòng khai báo cũ trong `case "3"`. Từ đây `case "3"` sẽ đo trên chính khoảng giá vừa lọc; khi muốn đổi khoảng đo chỉ cần nhập lại ở phím `2` rồi chạy tiếp phím `3`.
 
 ---
 ### 3.3 Module `ProductBST.cs` — Cây tìm kiếm theo mức giá và các thao tác thêm, tìm, sửa, xóa
