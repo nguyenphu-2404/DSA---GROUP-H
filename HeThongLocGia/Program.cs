@@ -66,6 +66,39 @@ namespace EcommercePriceSystem
             }
             return P;
         }
+        // Hàm khởi tạo 15 sản phẩm mặc định khi vừa mở chương trình (dùng cho case 1 -> case 6)
+        // Cung cấp cho người dùng dữ liệu để xem, thêm, sửa, xoá và lọc mà không cần phải nạp thủ công dữ liệu
+        static void InitSampleData(List<Product> rawData, ProductBST bst)
+        {
+            // Khởi tạo danh sách chứa 15 sản phẩm mẫu cố định.
+            List<Product> samples = new List<Product>
+            {
+                new Product("SP01", "Chuột M1", 150000, 5.0),
+                new Product("SP02", "Chuột M2", 250000, 4.9),
+                new Product("SP03", "Chuột M3", 320000, 4.5),
+                new Product("SP04", "Chuột M4", 450000, 4.9),
+                new Product("SP05", "Chuột M5", 800000, 5.0),
+                new Product("SP06", "Bàn phím cơ K1", 300000, 4.8),
+                new Product("SP07", "Bàn phím cơ K2", 300000, 4.6),
+                new Product("SP08", "Tai nghe H1", 180000, 4.3),
+                new Product("SP09", "Tai nghe H2", 420000, 4.8),
+                new Product("SP10", "Lót chuột P1", 120000, 4.7),
+                new Product("SP11", "Webcam W1", 550000, 4.4),
+                new Product("SP12", "Loa mini S1", 250000, 4.9),
+                new Product("SP13", "Hub USB-C U1", 380000, 4.2),
+                new Product("SP14", "Giá đỡ Laptop L1", 210000, 4.8),
+                new Product("SP15", "Micro thu âm M6", 690000, 4.6)
+            };
+            // Duyệt qua từng sản phẩm mẫu và đưa chúng vào rawData và bst
+            // rawData: lưu danh sách gốc để hiển thị và chạy đối chứng tuyến tính.
+            // bst: gom nhóm sản phẩm theo từng mức giá trên cây tìm kiếm để lọc nhanh.
+            // Cả hai đều có cùng kiểu dữ liệu Product nên khi sửa hoặc xoá sẽ đồng bộ được.
+            foreach(Product item in samples)
+            {
+                rawData.Add(item);
+                bst.Insert(item);
+            }
+        }
         static void Main (string[] args)
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -73,6 +106,9 @@ namespace EcommercePriceSystem
             // Khởi tạo List để chứa dữ liệu về các sản phẩm đã khởi tạo
             List<Product> RawData = new List<Product>();
             ProductBST bst = new ProductBST();
+            
+            // Gọi hàm nạp 15 sản phẩm mẫu vào RawData và cây bst khi vừa mở chương trình.
+            InitSampleData(RawData, bst);
 
             // Khởi tạo giá trị min và max của khoảng giá. Đề phòng khi người dùng chọn case 3  
             // sau khi chọn case 1 thay vì case 2 trước để gán lại 2 giá trị min max của khoảng giá.
@@ -82,12 +118,19 @@ namespace EcommercePriceSystem
             // Giao diện người dùng ban đầu.
             while (true)
             {
-                System.Console.WriteLine(" === HỆ THỐNG LỌC & XẾP HẠNG ĐÁNH GIÁ SẢN PHẨM ===");
-                System.Console.WriteLine("1. Nạp dữ liệu giả lập (1000000 sản phẩm) ");
-                System.Console.WriteLine("2. Lọc khoảng giá và Xếp hạng");
-                System.Console.WriteLine("3. Chạy Benchmark kiểm chứng tốc độ thực thi");
-                System.Console.WriteLine("0. Thoát chương trình");
-                System.Console.Write("Chọn chức năng: ");
+                // In tiêu đề và danh sách 7 chức năng của chương trình:
+                // Case 1 - 6: Thao tác trực tiếp trên tập dữ liệu mẫu nhỏ (15 sản phẩm) để quan sát các
+                // thao tác thêm, sửa, xoá, lọc và kiểm tra các trường hợp biên.
+                // Case 7: Tạo 1.000.000 sản phẩm để đo tốc độ thực tế của BST + MergeSort.
+                Console.WriteLine("=== HỆ THỐNG LỌC & XẾP HẠNG ĐÁNH GIÁ SẢN PHẨM ===");
+                Console.WriteLine("1. Hiển thị danh sách sản phẩm hiện có");
+                Console.WriteLine("2. Thêm sản phẩm mới");
+                Console.WriteLine("3. Cập nhật sản phẩm (theo ID)");
+                Console.WriteLine("4. Xóa sản phẩm (theo ID)");
+                Console.WriteLine("5. Lọc khoảng giá và Xếp hạng");
+                Console.WriteLine("6. Đối chứng thuật toán trên tập dữ liệu hiện tại");
+                Console.WriteLine("7. Chạy Benchmark dữ liệu lớn (1.000.000 sản phẩm)");
+                Console.WriteLine("0. Thoát chương trình");                
                 string choice = Console.ReadLine();
 
                 if (choice == "0")
@@ -99,121 +142,399 @@ namespace EcommercePriceSystem
                 switch (choice)
                 {
                     case "1":
-                        RawData = GenerateData(1000000);
-                        // Reset lại cây mới trước khi nạp dữ liệu
-                        bst = new ProductBST();
-                        foreach(Product item in RawData)
-                        {
-                            bst.Insert(item);
-                        }
-                        // Kiểm tra lại xem đã đủ số lượng sản phẩm như đã khởi tạo chưa.
-                        System.Console.WriteLine($"Đã khởi tạo {RawData.Count} sản phẩm!!");
-                        System.Console.WriteLine($"Cây BST đã dựng xong: {bst.NodeCount} nút mức giá | Chiều cao cây: {bst.Height()}");                        
-                        break;
-                    case "2": 
-                        // Kiểm tra nếu người dùng chưa nạp dữ liệu
+                        // Kiểm tra xem danh sách hiện tại có bị trống không (đề phòng trường hợp xoá hết sản phẩm ở case 4)
                         if (RawData.Count == 0)
                         {
-                            System.Console.WriteLine("Dữ liệu chưa được nạp! Vui lòng nhấn phím 1 trước!");
+                            System.Console.WriteLine("Danh sách hiện tại đang trống!");
+                            break;
+                        }
+                        // In ra màn hình thông tin hiện tại của danh sách và cấu trúc cây BST hiện tại
+                        System.Console.WriteLine($"DANH SÁCH SẢN PHẨM HIỆN CÓ: ({RawData.Count} sản phẩm | {bst.NodeCount} mức giá trên cây | Chiều cao cây: {bst.Height()}) ");
+
+                        // Duyệt qua từng sản phẩm trong danh sách RawData để in ra màn hình.
+                        for (int i = 0; i < RawData.Count; i++)
+                        {
+                            // Ở đây chương trình tự gọi hàm override ToString() trong Product.cs để in ra màn hình định dạng hiển thị đã được set up trước.
+                            System.Console.WriteLine(RawData[i]);
+                        }
+                        break;
+
+                    case "2": 
+                        System.Console.WriteLine("==== THÊM SẢN PHẨM MỚI ====");
+
+                        // 1.Nhập và kiểm tra ID của sản phẩm
+                        System.Console.Write("Nhập ID sản phẩm (VD: SP01): ");
+
+                        // Kiểm tra null hoặc không nhập gì
+                        string newID = Console.ReadLine()?.Trim();
+                        if (string.IsNullOrEmpty(newID))
+                        {
+                            System.Console.WriteLine("ID sản phẩm không được để trống!");
                             break;
                         }
 
-                        // Cho người dùng nhập giá thấp nhất
-                        System.Console.WriteLine("Nhập giá thấp nhất (min): ");
+                        // Chuyển ID sang chữ in hoa.
+                        newID = newID.ToUpper();
+
+                        // Duyệt qua kiểm tra xem ID đã tồn tại trong RawData hay chưa.
+                        bool IsDuplicateID = false;
+                        foreach (Product item in RawData)
+                        {
+                            // Kiểm tra có trùng trong trường hợp người dùng nhập không in hoa (VD: sp01)
+                            if(item.Id.ToUpper() == newID)
+                            {
+                                IsDuplicateID = true;
+                                break;
+                            }
+                        }
+                        if (IsDuplicateID)
+                        {
+                            System.Console.WriteLine($"Mã sản phẩm '{newID}' đã tồn tại! Vui lòng chọn mã khác.");
+                            break;
+                        }
+
+                        // 2. Nhập và kiểm tra tên sản phẩm.
+                        System.Console.Write("Nhập tên sản phẩm: ");
+                        string newName = Console.ReadLine()?.Trim();
+                        if (string.IsNullOrEmpty(newName))
+                        {
+                            System.Console.WriteLine("Tên sản phẩm không được để trống!");
+                            break;
+                        }
+
+                        // 3. Nhập giá bán
+                        System.Console.Write("Nhập giá bán (VNĐ): ");
+                        // Dùng TryParse để kiểm tra nếu người dùng nhập chữ.
+                        if(!double.TryParse(Console.ReadLine(), out double newPrice))
+                        {
+                            Console.WriteLine("Giá nhập vào phải là một con số!");
+                            break;
+                        }
+
+                        // 4. Nhập điểm đánh giá.
+                        System.Console.Write("Nhập điểm đánh giá (0.0 - 5.0): ");
+                        // Kiểm tra nếu người dùng nhập sai định dạng hoặc không khớp với khoảng được đưa ra.
+                        if(!double.TryParse(Console.ReadLine(), out double newRating) || newRating < 0 || newRating > 5)
+                        {
+                            Console.WriteLine("Điểm đánh giá không hợp lệ (chỉ nhận từ 0.0 đến 5.0)!");
+                            break;
+                        }
+
+                        // 5. Tạo đối tượng sản phẩm mới từ 4 thông tin vừa được nhập.
+                        Product newProduct = new Product(newID, newName, newPrice, newRating);
+
+                        // 6. Ghi nhận số lượng trên cây trước khi chèn để xem cây có chấp nhận hay không
+                        // vì hàm Insert bên trong ProductBST sẽ tự từ chối nếu giá âm, NaN hoặc Infinity.
+                        int CountBefore = bst.Count;
+                        bst.Insert(newProduct);
+                        
+                        // Nếu như số lượng sản phẩm không tăng lên tức là cây đã từ chối việc thêm vào, hay nói
+                        // cách khác là biến Count++ bên Insert không được chạy do đã return trước khi chạy đến đó vì
+                        // đã vi phạm một trong 3 điều kiện nêu trên.
+                        if(bst.Count == CountBefore)
+                        {
+                            System.Console.WriteLine("Thêm không thành công! Mức giá không hợp lệ (giá âm, NaN hoặc Infinity)!");
+                            break;
+                        }
+
+                        // Chỉ khi vượt qua được if thì mới thêm vào danh sách RawData để hai luồng đồng bộ dữ liệu.
+                        RawData.Add(newProduct);
+                        System.Console.WriteLine($"Đã thêm thành công sản phẩm: {newProduct}");
+                        break;
+
+                    case "3":
+
+                        System.Console.WriteLine("==== CẬP NHẬT SẢN PHẨM ====");
+                        if (RawData.Count == 0)
+                        {
+                            System.Console.WriteLine("Danh sách sản phẩm hiện đang trống!");
+                            break;
+                        }
+
+                        // 1. Nhập mã ID sản phẩm cần sửa
+                        System.Console.Write("Nhập ID sản phẩm cần cập nhật (VD: SP01): ");
+                        string updateID = Console.ReadLine();
+                        if (string.IsNullOrEmpty(updateID))
+                        {
+                            System.Console.WriteLine("ID sản phẩm không được để trống!");
+                            break;
+                        }
+                        updateID = updateID.Trim().ToUpper();
+
+                        // 2. Tìm đối tượng Product tương ứng trong RawData
+                        // Vì RawData và bst cùng hướng tới một đối tượng Product trong bộ nhớ nên chỉ cần tìm 1 lần
+                        Product targetUpdate = null;
+                        foreach (Product item in RawData)
+                        {
+                            if (item.Id.ToUpper() == updateID)
+                            {
+                                targetUpdate = item;
+                                break;
+                            }
+                        }
+
+                        if (targetUpdate == null)
+                        {
+                            System.Console.WriteLine($"Không tìm thấy sản phẩm có mã '{updateID}'!");
+                            break;
+                        }
+
+                        // In ra thông tin hiện tại.
+                        System.Console.WriteLine($"Thông tin hiện tại: {targetUpdate}");
+
+                        // 3. Cập nhật tên mới, nhấn Enter nếu muốn giữ nguyên tên cũ!
+                        System.Console.Write("Nhập tên mới (nhấn Enter để giữ nguyên tên): ");
+                        string inputName = Console.ReadLine();
+                        if (!string.IsNullOrWhiteSpace(inputName))
+                        {
+                            targetUpdate.Name = inputName.Trim();
+                        }
+
+                        // 4. Cập nhật giá mới
+                        // Phải gọi hàm bst.UpdatePrice để gỡ sản phẩm khỏi nhánh giá cũ và chèn lại vào nhánh giá mới.
+                        System.Console.Write("Nhập giá bán mới (nhấn Enter để giữ nguyên giá cũ): ");
+                        string inputPrice = Console.ReadLine();
+                        if (!string.IsNullOrWhiteSpace(inputPrice))
+                        {
+                            if (!double.TryParse(inputPrice, out double updatedPrice))
+                            {
+                                System.Console.WriteLine("Giá nhập vào phải là một con số!");
+                                break;
+                            }
+                            // Dùng lại cái targetUpdate đã tạo phía trên.
+                            if (!bst.UpdatePrice(targetUpdate, updatedPrice))
+                            {
+                                System.Console.WriteLine("Cập nhật giá không thành công! Mức giá không hợp lệ (giá âm, NaN hoặc Infinity).");
+                                break;
+                            }
+                        }
+
+                        // 5. Cập nhật điểm đánh giá mới
+                        System.Console.Write("Nhập điểm đánh giá mới 0.0 - 5.0 (nhấn Enter để giữ nguyên điểm đánh giá cũ): ");
+                        string inputRating = Console.ReadLine();
+                        if (!string.IsNullOrWhiteSpace(inputRating))
+                        {
+                            if (!double.TryParse(inputRating, out double updatedRating) || updatedRating < 0 || updatedRating > 5)
+                            {
+                                System.Console.WriteLine("Điểm đánh giá không hợp lệ (chỉ nhận từ 0.0 đến 5.0)!");
+                                break;
+                            }
+                            targetUpdate.Rating = updatedRating;
+                        }
+                        System.Console.WriteLine($"Đã cập nhật thành công: {targetUpdate}");
+                        break; 
+
+                        case "4":
+                        System.Console.WriteLine("==== XÓA SẢN PHẨM ====");
+                        if (RawData.Count == 0)
+                        {
+                            System.Console.WriteLine("Danh sách sản phẩm hiện đang trống!");
+                            break;
+                        }
+
+                        // 1. Nhập ID sản phẩm cần xóa
+                        System.Console.Write("Nhập ID sản phẩm cần xóa (VD: SP02): ");
+                        string deleteId = Console.ReadLine();
+                        if (string.IsNullOrEmpty(deleteId))
+                        {
+                            System.Console.WriteLine("ID sản phẩm không được để trống!");
+                            break;
+                        }
+                        deleteId = deleteId.Trim().ToUpper();
+
+                        // 2. Tìm đối tượng Product cần xóa trong RawData
+                        Product targetDelete = null;
+                        foreach (Product item in RawData)
+                        {
+                            if (item.Id.ToUpper() == deleteId)
+                            {
+                                targetDelete = item;
+                                break;
+                            }
+                        }
+
+                        if (targetDelete == null)
+                        {
+                            System.Console.WriteLine($"Không tìm thấy sản phẩm có mã '{deleteId}'!");
+                            break;
+                        }
+
+                        // 3. Xóa đồng bộ trên cả hai cấu trúc lưu trữ:
+                        // bst.Remove(targetDelete): gỡ đúng sản phẩm đó khỏi nút trên cây (VD: nếu nút có nhiều SP trùng giá
+                        // như SP02 và SP12 cùng 250.000đ thì SP12 vẫn được giữ nguyên).
+                        // RawData.Remove(targetDelete): xóa khỏi danh sách gốc để đồng bộ dữ liệu.
+                        if (bst.Remove(targetDelete))
+                        {
+                            RawData.Remove(targetDelete);
+                            System.Console.WriteLine($"Đã xóa thành công sản phẩm: {targetDelete}");
+                        }
+                        else
+                        {
+                            System.Console.WriteLine("Xóa không thành công! Không tìm thấy sản phẩm trên cây BST.");
+                        }
+                        break;
+                    
+                    case "5":
+                        System.Console.WriteLine("==== LỌC KHOẢNG GIÁ VÀ XẾP HẠNG ====");
+                        // Kiểm tra xem danh sách hiện tại có bị trống không trước khi lọc
+                        if (RawData.Count == 0)
+                        {
+                            System.Console.WriteLine("Danh sách sản phẩm hiện đang trống!");
+                            break;
+                        }
+
+                        // 1. Nhập giá thấp nhất (min) và cao nhất (max)
+                        // Không chặn điều kiện min > max ở bước nhập liệu này để người dùng
+                        // có thể thử trực tiếp các ca biên (như min > max hoặc khoảng giá không có sản phẩm)
+                        // và kiểm chứng hàm bst.RangeSearch tự trả về danh sách rỗng an toàn.
+                        System.Console.Write("Nhập giá thấp nhất (min): ");
                         if (!double.TryParse(Console.ReadLine(), out double minPrice))
                         {
-                            System.Console.WriteLine("Giá nhập không hợp lệ!");
+                            System.Console.WriteLine("Giá nhập vào phải là một con số!");
                             break;
                         }
 
-                        // Cho người dùng nhập giá cao nhất
-                        System.Console.WriteLine("Nhập giá cao nhất (max): ");
+                        System.Console.Write("Nhập giá cao nhất (max): ");
                         if (!double.TryParse(Console.ReadLine(), out double maxPrice))
                         {
-                            System.Console.WriteLine("Giá nhập không hợp lệ!");
+                            System.Console.WriteLine("Giá nhập vào phải là một con số!");
                             break;
                         }
-                        // Lưu lại khoảng giá vừa nhập để dùng cho case 3
-                        testMin = minPrice;
-                        testMax = maxPrice;
 
-                        // Lọc bằng thuật toán BST và tự động xếp giá tăng dần
+                        // 2. Lọc các sản phẩm nằm trong khoảng [minPrice, maxPrice] bằng cây tìm kiếm nhị phân BST
                         List<Product> filtered = bst.RangeSearch(minPrice, maxPrice);
 
-                        // Sắp xếp bằng MergeSort (Rating giảm dần, nếu trùng rating xếp theo giá tăng dần)
-                        ProductSorter.MergeSort (filtered);
+                        // 3. Sắp xếp kết quả bằng MergeSort (Rating giảm dần, nếu trùng Rating thì giá tăng dần)
+                        ProductSorter.MergeSort(filtered);
 
-                        // In ra màn hình của người dùng.
-                        System.Console.WriteLine($"\nTìm thấy {filtered.Count} sản phẩm trong khoảng [{minPrice:N0} - {maxPrice:N0}]: ");
-
-                        // Cái này dùng để giới hạn lại số lượng thông tin sản phẩm được in ra. Nếu như có 300000 sản
-                        // phẩm mà in hết ra màn hình thì lại ngốn tài nguyên, nên lấy min là 15 sản phẩm in ra tượng trưng
-                        // thôi! Nếu bé hơn 15 thì in ra sô lượng bé hơn.
-                        int display_limit = Math.Min(15, filtered.Count); 
-                        for (int i = 0; i < display_limit; i++)
+                        // 4. Hiển thị toàn bộ kết quả lọc được trên tập dữ liệu hiện tại
+                        System.Console.WriteLine($"Tìm thấy {filtered.Count} sản phẩm trong khoảng [{minPrice:N0} - {maxPrice:N0}]:");
+                        if (filtered.Count == 0)
                         {
-                            // Tự động gọi cái override ToString() trong file Product.cs
-                            System.Console.WriteLine(filtered [i]);
+                            System.Console.WriteLine("Không có sản phẩm nào phù hợp với khoảng giá này.");
                         }
-
-                        // if này để thông báo cho người dùng còn lại bao nhiêu sản phẩm chưa được in ra màn hình
-                        // Nếu trong trường hợp số sản phẩm nhiều hơn 15.
-                        if (filtered.Count > display_limit)
+                        else
                         {
-                           System.Console.WriteLine($" ... (và {filtered.Count - display_limit} sản phẩm khác!) "); 
+                            for (int i = 0; i < filtered.Count; i++)
+                            {
+                                System.Console.WriteLine(filtered[i]);
+                            }
                         }
                         break;
-                    case "3":
-                        // Kiểm tra xem bên trong đã có dữ liệu chưa mới chạy case 3 để test được.
+
+                    case "6":
+                        System.Console.WriteLine("==== ĐỐI CHỨNG THUẬT TOÁN TRÊN TẬP DỮ LIỆU HIỆN TẠI ====");
                         if (RawData.Count == 0)
                         {
-                            System.Console.WriteLine("Chưa có dữ liệu được nạp! Vui lòng quay lại nhấn phím 1 để tạo dữ liệu!");
+                            System.Console.WriteLine("Danh sách sản phẩm hiện đang trống!");
                             break;
                         }
 
-                        // === CODE Cũ ===
-                        // Khi nhóm cho chạy thử thì kết quả in ra "BST nhanh hơn 0.93 lần" tức chậm hơn Linear
-                        // Nguyên nhân là do gộp cả thời gian lọc + MergeSort (~450ms) làm chi phí sắp xếp đè lên
-                        // hoàn toàn tốc độ tìm kiếm của BST (~2.95ms)
-                        // Đồng thời nhóm thiếu bước chạy nháp khiến luồng BST trước phải gánh thêm cả độ trễ biên dịch
-                        // tức thì lần đầu của .NET
-                        // => Nhóm khắc phục bằng cách thêm vào phần Warm-up trước khi bấm giờ và tách riêng đồng hồ
-                        // đo bước Lọc (RangeSearch với LinearFilter) với bước Sắp Xếp.
+                        // 1. Nhập khoảng giá để chạy đối chứng cả 2 luồng xử lý trên cùng tập dữ liệu nhỏ
+                        System.Console.Write("Nhập giá thấp nhất (min): ");
+                        if (!double.TryParse(Console.ReadLine(), out double checkMin))
+                        {
+                            System.Console.WriteLine("Giá nhập vào phải là một con số!");
+                            break;
+                        }
 
-                        // // TEST 1: Dùng BST + MergeSort
-                        // Stopwatch sw = Stopwatch.StartNew();
-                        // List<Product> bstResult = bst.RangeSearch(testMin, testMax);
-                        // ProductSorter.MergeSort(bstResult);
-                        // sw.Stop();
-                        // double bstTime = sw.Elapsed.TotalMilliseconds;
+                        System.Console.Write("Nhập giá cao nhất (max): ");
+                        if (!double.TryParse(Console.ReadLine(), out double checkMax))
+                        {
+                            System.Console.WriteLine("Giá nhập vào phải là một con số!");
+                            break;
+                        }
 
-                        // // TEST 2: Dùng LinearFilter + MergeSort
-                        // sw.Restart();
-                        // List<Product> linearResult = ProductSorter.LinearFilter(RawData, testMin, testMax);
-                        // ProductSorter.MergeSort(linearResult);
-                        // sw.Stop();
-                        // double linearTime = sw.Elapsed.TotalMilliseconds;
+                        // 2. Chạy Luồng 1: Lọc bằng cây BST + Sắp xếp bằng MergeSort
+                        Stopwatch swCheck = Stopwatch.StartNew();
+                        List<Product> bstCheckResult = bst.RangeSearch(checkMin, checkMax);
+                        ProductSorter.MergeSort(bstCheckResult);
+                        swCheck.Stop();
+                        double bstCheckTime = swCheck.Elapsed.TotalMilliseconds;
 
-                        // Console.WriteLine($"=== KẾT QUẢ BENCHMARK (Khoảng giá {testMin:N0} - {testMax:N0}) ===");
-                        // Console.WriteLine($"1. BST + MergeSort: {bstTime:F4} ms (Tìm thấy {bstResult.Count} SP)");
-                        // Console.WriteLine($"2. LinearFilter + MergeSort: {linearTime:F4} ms (Tìm thấy {linearResult.Count} SP)");
-                        // if (bstTime > 0)
-                        // {
-                        //     Console.WriteLine($" => BST nhanh hơn gấp {linearTime / bstTime:F2} lần!");
-                        // }
+                        // 3. Chạy Luồng 2: Lọc tuyến tính LinearFilter + Sắp xếp chèn InsertionSort
+                        swCheck.Restart();
+                        List<Product> linearCheckResult = ProductSorter.LinearFilter(RawData, checkMin, checkMax);
+                        ProductSorter.InsertionSort(linearCheckResult);
+                        swCheck.Stop();
+                        double linearCheckTime = swCheck.Elapsed.TotalMilliseconds;
 
-                        // ==== CODE MỚI: Thêm vào Warm-up và tách riêng việc Lọc và Sắp xếp ====
-                        // Cập nhật luồng đối chứng sang LinearFilter + InsertionSort O(k^2)
-                        // Chạy nháp (Warm-up) trên mẫu nhỏ để .NET biên dịch JIT sẵn cả 4 hàm
-                        bst.RangeSearch(testMin, testMax);
-                        ProductSorter.LinearFilter(RawData, testMin, testMax);
-                        var warmUpSample = new List<Product> { RawData[0], RawData[1] };
+                        // 4. Kiểm tra tính đồng nhất kết quả giữa hai luồng (số lượng và thứ tự từng sản phẩm)
+                        bool isSameResult = (bstCheckResult.Count == linearCheckResult.Count);
+                        if (isSameResult)
+                        {
+                            for (int i = 0; i < bstCheckResult.Count; i++)
+                            {
+                                if (bstCheckResult[i].Id != linearCheckResult[i].Id)
+                                {
+                                    isSameResult = false;
+                                    break;
+                                }
+                            }
+                        }
+
+                        // 5. In kết quả đối chứng ra màn hình
+                        System.Console.WriteLine($"--- KẾT QUẢ ĐỐI CHỨNG TRÊN {RawData.Count} SẢN PHẨM ---");
+                        System.Console.WriteLine($"- Luồng 1 (BST + MergeSort)         : Tìm thấy {bstCheckResult.Count} SP | Thời gian: {bstCheckTime:F4} ms");
+                        System.Console.WriteLine($"- Luồng 2 (Linear + InsertionSort)  : Tìm thấy {linearCheckResult.Count} SP | Thời gian: {linearCheckTime:F4} ms");
+                        System.Console.WriteLine($"- Đối chiếu kết quả hai thuật toán  : {(isSameResult ? "KHỚP HOÀN TOÀN (100%)" : "CÓ SAI LỆCH")}");
+                        break;
+                    
+                    case "7":
+                        System.Console.WriteLine("==== CHẠY BENCHMARK DỮ LIỆU LỚN (1.000.000 SẢN PHẨM) ====");
+
+                        // 1. Khởi tạo hai biến cục bộ riêng biệt (bigRawData và bigBst) chỉ dùng trong case 7.
+                        // Làm vậy để tách biệt hoàn toàn với RawData và bst ở bên ngoài, tránh làm mất
+                        // danh sách 15 sản phẩm mẫu của các case 1 -> 6 sau khi chạy xong Benchmark.
+                        List<Product> bigRawData = GenerateData(1000000);
+                        ProductBST bigBst = new ProductBST();
+
+                        foreach (Product item in bigRawData)
+                        {
+                            bigBst.Insert(item);
+                        }
+
+                        System.Console.WriteLine($"Đã tạo thành công {bigRawData.Count:N0} sản phẩm!");
+                        System.Console.WriteLine($"Cây BST đã dựng xong: {bigBst.NodeCount:N0} nút mức giá | Chiều cao cây: {bigBst.Height()}");
+
+                        // 2. Nhập khoảng giá [min, max] và kiểm tra ràng buộc biên
+                        System.Console.Write("Nhập giá thấp nhất (min): ");
+                        if (!double.TryParse(Console.ReadLine(), out double benchMin))
+                        {
+                            System.Console.WriteLine("Giá nhập vào phải là một con số!");
+                            break;
+                        }
+
+                        System.Console.Write("Nhập giá cao nhất (max): ");
+                        if (!double.TryParse(Console.ReadLine(), out double benchMax))
+                        {
+                            System.Console.WriteLine("Giá nhập vào phải là một con số!");
+                            break;
+                        }
+
+                        if (benchMin < 0 || benchMax < 0)
+                        {
+                            System.Console.WriteLine("Giá sản phẩm không được nhỏ hơn 0!");
+                            break;
+                        }
+
+                        if (benchMin > benchMax)
+                        {
+                            System.Console.WriteLine("Giá thấp nhất (min) không được lớn hơn giá cao nhất (max)!");
+                            break;
+                        }
+
+                        // 3. Chạy nháp (JIT Warm-up) trên mẫu nhỏ để .NET biên dịch sẵn cả 4 hàm,
+                        // giúp luồng chạy trước không phải gánh thêm độ trễ khởi động lần đầu.
+                        bigBst.RangeSearch(benchMin, benchMax);
+                        ProductSorter.LinearFilter(bigRawData, benchMin, benchMax);
+                        List<Product> warmUpSample = new List<Product> { bigRawData[0], bigRawData[1] };
                         ProductSorter.MergeSort(new List<Product>(warmUpSample));
                         ProductSorter.InsertionSort(new List<Product>(warmUpSample));
 
-                        // Đo luồng tối ưu: BST (RangeSearch) + MergeSort (tách ra thành 2 đồng hồ)
+                        // 4. Đo luồng tối ưu: BST (RangeSearch) + MergeSort 
                         Stopwatch sw = Stopwatch.StartNew();
-                        List<Product> bstResult = bst.RangeSearch(testMin, testMax);
+                        List<Product> bstResult = bigBst.RangeSearch(benchMin, benchMax);
                         sw.Stop();
                         double bstFilterTime = sw.Elapsed.TotalMilliseconds;
 
@@ -222,9 +543,9 @@ namespace EcommercePriceSystem
                         sw.Stop();
                         double bstSortTime = sw.Elapsed.TotalMilliseconds;
 
-                        // Đo luồng cơ sở (Baseline): LinearFilter + InsertionSort (tách 2 đồng hồ)
+                        // 5. Đo luồng cơ sở (Baseline): LinearFilter + InsertionSort 
                         sw.Restart();
-                        List<Product> linearResult = ProductSorter.LinearFilter(RawData, testMin, testMax);
+                        List<Product> linearResult = ProductSorter.LinearFilter(bigRawData, benchMin, benchMax);
                         sw.Stop();
                         double linearFilterTime = sw.Elapsed.TotalMilliseconds;
 
@@ -233,28 +554,29 @@ namespace EcommercePriceSystem
                         sw.Stop();
                         double linearSortTime = sw.Elapsed.TotalMilliseconds;
 
-                        // 4. Xuất bảng đối chứng chi tiết từng công đoạn
+                        // 6. Xuất bảng đối chứng chi tiết từng công đoạn
                         double totalBst = bstFilterTime + bstSortTime;
                         double totalLinear = linearFilterTime + linearSortTime;
 
-                        Console.WriteLine($"\n=== KẾT QUẢ BENCHMARK (Khoảng giá {testMin:N0} - {testMax:N0}) ===");
-                        Console.WriteLine($"[1. Bước Lọc]     BST: {bstFilterTime:F4} ms | Linear: {linearFilterTime:F4} ms (Khớp {bstResult.Count:N0} SP)");
+                        System.Console.WriteLine($"==== KẾT QUẢ BENCHMARK (Khoảng giá {benchMin:N0} - {benchMax:N0}) ====");
+                        System.Console.WriteLine($"[1. Bước Lọc]     BST: {bstFilterTime:F4} ms | Linear: {linearFilterTime:F4} ms (Khớp {bstResult.Count:N0} SP)");
                         if (bstFilterTime > 0)
                         {
-                            Console.WriteLine($"   => Riêng bước Lọc: BST nhanh hơn gấp {linearFilterTime / bstFilterTime:F2} lần!");
+                            System.Console.WriteLine($"   => Riêng bước Lọc: BST nhanh hơn gấp {linearFilterTime / bstFilterTime:F2} lần!");
                         }
-                        Console.WriteLine($"[2. Bước Sắp xếp] MergeSort: {bstSortTime:F4} ms | InsertionSort: {linearSortTime:F4} ms");
+
+                        System.Console.WriteLine($"[2. Bước Sắp xếp] MergeSort: {bstSortTime:F4} ms | InsertionSort: {linearSortTime:F4} ms");
                         if (bstSortTime > 0)
                         {
-                            Console.WriteLine($"   => Riêng bước Sắp xếp: MergeSort nhanh hơn gấp {linearSortTime / bstSortTime:F2} lần!");
+                            System.Console.WriteLine($"   => Riêng bước Sắp xếp: MergeSort nhanh hơn gấp {linearSortTime / bstSortTime:F2} lần!");
                         }
-                        Console.WriteLine($"[3. Tổng cộng]    BST + MergeSort: {totalBst:F4} ms | Linear + InsertionSort: {totalLinear:F4} ms");
+
+                        System.Console.WriteLine($"[3. Tổng cộng]    BST + MergeSort: {totalBst:F4} ms | Linear + InsertionSort: {totalLinear:F4} ms");
                         if (totalBst > 0)
                         {
-                            Console.WriteLine($"   => Toàn quy trình: Kiến trúc tối ưu nhanh hơn gấp {totalLinear / totalBst:F2} lần!");
+                            System.Console.WriteLine($"   => Toàn quy trình: Kiến trúc tối ưu nhanh hơn gấp {totalLinear / totalBst:F2} lần!");
                         }
                         break;
-
                     default:
                         System.Console.WriteLine("Không có chức năng mà bạn chọn! Vui lòng chọn lại!");
                         break;
