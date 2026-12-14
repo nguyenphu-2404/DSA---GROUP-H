@@ -110,11 +110,6 @@ namespace EcommercePriceSystem
             // Gọi hàm nạp 15 sản phẩm mẫu vào RawData và cây bst khi vừa mở chương trình.
             InitSampleData(RawData, bst);
 
-            // Khởi tạo giá trị min và max của khoảng giá. Đề phòng khi người dùng chọn case 3  
-            // sau khi chọn case 1 thay vì case 2 trước để gán lại 2 giá trị min max của khoảng giá.
-            double testMin = 150000;
-            double testMax = 350000;
-
             // Giao diện người dùng ban đầu.
             while (true)
             {
@@ -130,8 +125,9 @@ namespace EcommercePriceSystem
                 Console.WriteLine("5. Lọc khoảng giá và Xếp hạng");
                 Console.WriteLine("6. Đối chứng thuật toán trên tập dữ liệu hiện tại");
                 Console.WriteLine("7. Chạy Benchmark dữ liệu lớn (1.000.000 sản phẩm)");
-                Console.WriteLine("0. Thoát chương trình");                
-                string choice = Console.ReadLine();
+                Console.WriteLine("0. Thoát chương trình");
+                Console.Write("Chọn chức năng: ");                
+                string choice = Console.ReadLine() ?? "";
 
                 if (choice == "0")
                 {
@@ -166,7 +162,7 @@ namespace EcommercePriceSystem
                         System.Console.Write("Nhập ID sản phẩm (VD: SP01): ");
 
                         // Kiểm tra null hoặc không nhập gì
-                        string newID = Console.ReadLine()?.Trim();
+                        string newID = Console.ReadLine()?.Trim() ?? "";
                         if (string.IsNullOrEmpty(newID))
                         {
                             System.Console.WriteLine("ID sản phẩm không được để trống!");
@@ -195,7 +191,7 @@ namespace EcommercePriceSystem
 
                         // 2. Nhập và kiểm tra tên sản phẩm.
                         System.Console.Write("Nhập tên sản phẩm: ");
-                        string newName = Console.ReadLine()?.Trim();
+                        string newName = Console.ReadLine()?.Trim() ?? "";
                         if (string.IsNullOrEmpty(newName))
                         {
                             System.Console.WriteLine("Tên sản phẩm không được để trống!");
@@ -214,7 +210,7 @@ namespace EcommercePriceSystem
                         // 4. Nhập điểm đánh giá.
                         System.Console.Write("Nhập điểm đánh giá (0.0 - 5.0): ");
                         // Kiểm tra nếu người dùng nhập sai định dạng hoặc không khớp với khoảng được đưa ra.
-                        if(!double.TryParse(Console.ReadLine(), out double newRating) || newRating < 0 || newRating > 5)
+                        if(!double.TryParse(Console.ReadLine(), out double newRating) || !(newRating >= 0 && newRating <= 5))
                         {
                             Console.WriteLine("Điểm đánh giá không hợp lệ (chỉ nhận từ 0.0 đến 5.0)!");
                             break;
@@ -253,7 +249,7 @@ namespace EcommercePriceSystem
 
                         // 1. Nhập mã ID sản phẩm cần sửa
                         System.Console.Write("Nhập ID sản phẩm cần cập nhật (VD: SP01): ");
-                        string updateID = Console.ReadLine();
+                        string updateID = Console.ReadLine() ?? "";
                         if (string.IsNullOrEmpty(updateID))
                         {
                             System.Console.WriteLine("ID sản phẩm không được để trống!");
@@ -263,7 +259,7 @@ namespace EcommercePriceSystem
 
                         // 2. Tìm đối tượng Product tương ứng trong RawData
                         // Vì RawData và bst cùng hướng tới một đối tượng Product trong bộ nhớ nên chỉ cần tìm 1 lần
-                        Product targetUpdate = null;
+                        Product? targetUpdate = null;
                         foreach (Product item in RawData)
                         {
                             if (item.Id.ToUpper() == updateID)
@@ -282,49 +278,63 @@ namespace EcommercePriceSystem
                         // In ra thông tin hiện tại.
                         System.Console.WriteLine($"Thông tin hiện tại: {targetUpdate}");
 
-                        // 3. Cập nhật tên mới, nhấn Enter nếu muốn giữ nguyên tên cũ!
-                        System.Console.Write("Nhập tên mới (nhấn Enter để giữ nguyên tên): ");
-                        string inputName = Console.ReadLine();
-                        if (!string.IsNullOrWhiteSpace(inputName))
-                        {
-                            targetUpdate.Name = inputName.Trim();
-                        }
+                        Console.WriteLine("(Nhấn Enter hoặc nhập khoảng trắng để giữ nguyên từng thông tin)");
 
-                        // 4. Cập nhật giá mới
-                        // Phải gọi hàm bst.UpdatePrice để gỡ sản phẩm khỏi nhánh giá cũ và chèn lại vào nhánh giá mới.
-                        System.Console.Write("Nhập giá bán mới (nhấn Enter để giữ nguyên giá cũ): ");
-                        string inputPrice = Console.ReadLine();
-                        if (!string.IsNullOrWhiteSpace(inputPrice))
+                        // --- PHA 1: ĐỌC VÀ KIỂM TRA HỢP LỆ ĐỦ 3 TRƯỜNG TRƯỚC ---
+                        Console.Write($"Tên mới [{targetUpdate.Name}]: ");
+                        string updNameInput = Console.ReadLine() ?? "";
+                        bool hasNewName = !string.IsNullOrWhiteSpace(updNameInput);
+                        string finalName = hasNewName ? updNameInput.Trim() : targetUpdate.Name;
+
+                        Console.Write($"Giá mới [{targetUpdate.Price:N0}đ]: ");
+                        string updPriceInput = Console.ReadLine() ?? "";
+                        bool hasNewPrice = !string.IsNullOrWhiteSpace(updPriceInput);
+                        double finalPrice = targetUpdate.Price;
+                        if (hasNewPrice)
                         {
-                            if (!double.TryParse(inputPrice, out double updatedPrice))
+                            if (!double.TryParse(updPriceInput.Trim(), out finalPrice) || !(finalPrice >= 0) || double.IsInfinity(finalPrice))
                             {
-                                System.Console.WriteLine("Giá nhập vào phải là một con số!");
-                                break;
-                            }
-                            // Dùng lại cái targetUpdate đã tạo phía trên.
-                            if (!bst.UpdatePrice(targetUpdate, updatedPrice))
-                            {
-                                System.Console.WriteLine("Cập nhật giá không thành công! Mức giá không hợp lệ (giá âm, NaN hoặc Infinity).");
+                                Console.WriteLine("Cập nhật thất bại! Mức giá không hợp lệ (giá âm, NaN hoặc Infinity). Dữ liệu cũ được giữ nguyên.");
                                 break;
                             }
                         }
 
-                        // 5. Cập nhật điểm đánh giá mới
-                        System.Console.Write("Nhập điểm đánh giá mới 0.0 - 5.0 (nhấn Enter để giữ nguyên điểm đánh giá cũ): ");
-                        string inputRating = Console.ReadLine();
-                        if (!string.IsNullOrWhiteSpace(inputRating))
+                        Console.Write($"Điểm đánh giá mới [{targetUpdate.Rating:F1}]: ");
+                        string updRatingInput = Console.ReadLine() ?? "";
+                        bool hasNewRating = !string.IsNullOrWhiteSpace(updRatingInput);
+                        double finalRating = targetUpdate.Rating;
+                        if (hasNewRating)
                         {
-                            if (!double.TryParse(inputRating, out double updatedRating) || updatedRating < 0 || updatedRating > 5)
+                            if (!double.TryParse(updRatingInput.Trim(), out finalRating) || !(finalRating >= 0 && finalRating <= 5))
                             {
-                                System.Console.WriteLine("Điểm đánh giá không hợp lệ (chỉ nhận từ 0.0 đến 5.0)!");
+                                Console.WriteLine("Cập nhật thất bại! Điểm đánh giá phải nằm trong đoạn [0.0, 5.0]. Dữ liệu cũ được giữ nguyên.");
                                 break;
                             }
-                            targetUpdate.Rating = updatedRating;
                         }
-                        System.Console.WriteLine($"Đã cập nhật thành công: {targetUpdate}");
-                        break; 
 
-                        case "4":
+                        if (!hasNewName && !hasNewPrice && !hasNewRating)
+                        {
+                            Console.WriteLine("Không có trường nào thay đổi. Dữ liệu sản phẩm được giữ nguyên.");
+                            break;
+                        }
+
+                        // --- PHA 2: HỢP LỆ HẾT MỚI ÁP DỤNG CẬP NHẬT ĐỒNG BỘ ---
+                        if (hasNewPrice && finalPrice != targetUpdate.Price)
+                        {
+                            if (!bst.UpdatePrice(targetUpdate, finalPrice))
+                            {
+                                Console.WriteLine("Cập nhật giá trên cây BST không thành công! Dữ liệu cũ được giữ nguyên.");
+                                break;
+                            }
+                        }
+
+                        targetUpdate.Name = finalName;
+                        targetUpdate.Rating = finalRating;
+                        Console.WriteLine("Cập nhật sản phẩm thành công!");
+                        Console.WriteLine($"Thông tin sau cập nhật: {targetUpdate}");
+                        break;
+
+                    case "4":
                         System.Console.WriteLine("==== XÓA SẢN PHẨM ====");
                         if (RawData.Count == 0)
                         {
@@ -334,7 +344,7 @@ namespace EcommercePriceSystem
 
                         // 1. Nhập ID sản phẩm cần xóa
                         System.Console.Write("Nhập ID sản phẩm cần xóa (VD: SP02): ");
-                        string deleteId = Console.ReadLine();
+                        string deleteId = Console.ReadLine() ?? "";
                         if (string.IsNullOrEmpty(deleteId))
                         {
                             System.Console.WriteLine("ID sản phẩm không được để trống!");
@@ -343,7 +353,7 @@ namespace EcommercePriceSystem
                         deleteId = deleteId.Trim().ToUpper();
 
                         // 2. Tìm đối tượng Product cần xóa trong RawData
-                        Product targetDelete = null;
+                        Product? targetDelete = null;
                         foreach (Product item in RawData)
                         {
                             if (item.Id.ToUpper() == deleteId)
@@ -460,24 +470,48 @@ namespace EcommercePriceSystem
                         double linearCheckTime = swCheck.Elapsed.TotalMilliseconds;
 
                         // 4. Kiểm tra tính đồng nhất kết quả giữa hai luồng (số lượng và thứ tự từng sản phẩm)
-                        bool isSameResult = (bstCheckResult.Count == linearCheckResult.Count);
-                        if (isSameResult)
+                        bool sameCount = bstCheckResult.Count == linearCheckResult.Count;
+
+                        var bstIds = new HashSet<string>();
+                        foreach (var p in bstCheckResult) bstIds.Add(p.Id);
+
+                        var linearIds = new HashSet<string>();
+                        foreach (var p in linearCheckResult) linearIds.Add(p.Id);
+
+                        bool sameProductSet = sameCount && bstIds.SetEquals(linearIds);
+                        bool sameRatingOrder = sameCount;
+                        bool sameExactOrder = sameCount;
+
+                        if (sameCount)
                         {
                             for (int i = 0; i < bstCheckResult.Count; i++)
                             {
+                                if (bstCheckResult[i].Rating != linearCheckResult[i].Rating)
+                                    sameRatingOrder = false;
                                 if (bstCheckResult[i].Id != linearCheckResult[i].Id)
-                                {
-                                    isSameResult = false;
-                                    break;
-                                }
+                                    sameExactOrder = false;
                             }
                         }
 
-                        // 5. In kết quả đối chứng ra màn hình
-                        System.Console.WriteLine($"--- KẾT QUẢ ĐỐI CHỨNG TRÊN {RawData.Count} SẢN PHẨM ---");
-                        System.Console.WriteLine($"- Luồng 1 (BST + MergeSort)         : Tìm thấy {bstCheckResult.Count} SP | Thời gian: {bstCheckTime:F4} ms");
-                        System.Console.WriteLine($"- Luồng 2 (Linear + InsertionSort)  : Tìm thấy {linearCheckResult.Count} SP | Thời gian: {linearCheckTime:F4} ms");
-                        System.Console.WriteLine($"- Đối chiếu kết quả hai thuật toán  : {(isSameResult ? "KHỚP HOÀN TOÀN (100%)" : "CÓ SAI LỆCH")}");
+                        Console.WriteLine("=== KẾT QUẢ ĐỐI CHỨNG ===");
+                        if (sameProductSet && sameRatingOrder)
+                        {
+                            Console.WriteLine($"[KHỚP 100%] Tập sản phẩm ({bstCheckResult.Count} SP) và thứ tự điểm Rating giảm dần hoàn toàn trùng khớp.");
+                            if (sameExactOrder)
+                            {
+                                Console.WriteLine("[KHỚP 100%] Thứ tự ID từng vị trí trùng khớp tuyệt đối.");
+                            }
+                            else
+                            {
+                                Console.WriteLine("[LƯU Ý] Khác thứ tự ID ở nhóm sản phẩm đồng hạng Rating:");
+                                Console.WriteLine("        - BST + MergeSort: xếp giá tăng dần (đúng nghiệp vụ).");
+                                Console.WriteLine("        - LinearFilter + InsertionSort: giữ thứ tự gốc trong RawData (không sắp giá trước).");
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("[CÓ SAI LỆCH] Tập sản phẩm hoặc thứ tự điểm Rating giữa hai luồng không khớp!");
+                        }
                         break;
                     
                     case "7":
@@ -512,9 +546,10 @@ namespace EcommercePriceSystem
                             break;
                         }
 
-                        if (benchMin < 0 || benchMax < 0)
+                        // Chặn đồng thời giá âm, NaN và ±Infinity trước khi chạy Benchmark
+                        if (!(benchMin >= 0) || !(benchMax >= 0) || double.IsInfinity(benchMin) || double.IsInfinity(benchMax))
                         {
-                            System.Console.WriteLine("Giá sản phẩm không được nhỏ hơn 0!");
+                            System.Console.WriteLine("Khoảng giá không hợp lệ! Giá phải là số thực hữu hạn không âm (không nhận giá âm, NaN hoặc Infinity).");
                             break;
                         }
 

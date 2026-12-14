@@ -10,8 +10,8 @@ namespace EcommercePriceSystem
     {
         public double Price;                          // Khóa của nút
         public List<Product> Items = new List<Product>(); // Các sản phẩm trùng giá
-        public BSTNode Left;                           // Cây con trái: giá NHỎ hơn
-        public BSTNode Right;                          // Cây con phải: giá LỚN hơn
+        public BSTNode? Left;                          // Cây con trái: giá NHỎ hơn
+        public BSTNode? Right;                         // Cây con phải: giá LỚN hơn
 
         public BSTNode(double price)
         {
@@ -24,7 +24,7 @@ namespace EcommercePriceSystem
     /// </summary>
     public class ProductBST
     {
-        private BSTNode root;
+        private BSTNode? root;
 
         public int Count { get; private set; }   // Tổng số sản phẩm đã chèn
         public int NodeCount { get; private set; } // Số nút (số mức giá khác nhau)
@@ -99,7 +99,7 @@ namespace EcommercePriceSystem
             return result;
         }
 
-        private void Search(BSTNode node, double min, double max, List<Product> result)
+        private void Search(BSTNode? node, double min, double max, List<Product> result)
         {
             if (node == null) return;
 
@@ -126,7 +126,7 @@ namespace EcommercePriceSystem
             return Height(root);
         }
 
-        private int Height(BSTNode node)
+        private int Height(BSTNode? node)
         {
             if (node == null) return 0;
             int l = Height(node.Left);
@@ -139,9 +139,9 @@ namespace EcommercePriceSystem
         /// <summary>
         /// ĐỌC: tìm nút có đúng mức giá price. Không có thì trả về null. O(h).
         /// </summary>
-        private BSTNode FindNode(double price)
+        private BSTNode? FindNode(double price)
         {
-            BSTNode cur = root;
+            BSTNode? cur = root;
             while (cur != null)
             {
                 if (price == cur.Price) return cur;
@@ -156,7 +156,7 @@ namespace EcommercePriceSystem
         /// </summary>
         public List<Product> FindByPrice(double price)
         {
-            BSTNode node = FindNode(price);
+            BSTNode? node = FindNode(price);
             if (node == null) return new List<Product>();
             return new List<Product>(node.Items);
         }
@@ -171,7 +171,7 @@ namespace EcommercePriceSystem
         {
             if (p == null) return false;
 
-            BSTNode node = FindNode(p.Price);
+            BSTNode? node = FindNode(p.Price);
             if (node == null) return false;
 
             // List.Remove so sánh theo tham chiếu (Product không override Equals),
@@ -197,8 +197,8 @@ namespace EcommercePriceSystem
         private void DeleteNode(double price)
         {
             // Tìm nút cần xóa và nút cha của nó
-            BSTNode parent = null;
-            BSTNode node = root;
+            BSTNode? parent = null;
+            BSTNode? node = root;
             while (node != null && node.Price != price)
             {
                 parent = node;
@@ -229,7 +229,7 @@ namespace EcommercePriceSystem
             }
 
             // TH1 + TH2: có tối đa 1 con. Nếu không có con trái thì lấy con phải (có thể là null = lá).
-            BSTNode child = (node.Left != null) ? node.Left : node.Right;
+            BSTNode? child = (node.Left != null) ? node.Left : node.Right;
             if (parent == null) root = child;               // xóa chính nút gốc
             else if (parent.Left == node) parent.Left = child;
             else parent.Right = child;
