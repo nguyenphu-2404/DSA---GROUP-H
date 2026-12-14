@@ -30,8 +30,7 @@ HeThongLocGia/
 | `Product.cs` | Lưu trữ thông tin sản phẩm (`Id`, `Name`, `Price`, `Rating`) và định dạng hiển thị bảng. | O(1) |
 | `ProductBST.cs` | Quản lý cây BST theo khóa `Price`, hỗ trợ chèn, tìm kiếm, xóa, cập nhật giá và lọc khoảng `[min, max]`. | Chèn/Tìm: O(h) <br> Lọc khoảng: O(log M + k) |
 | `ProductSorter.cs` | Cài đặt `MergeSort` (ổn định), `InsertionSort` (ổn định) và `LinearFilter` làm mốc đối chứng. | `MergeSort`: O(k log k) <br> `InsertionSort`: O(k^2) <br> `LinearFilter`: O(N) |
-| `Program.cs` | Tạo 1.000.000 sản phẩm giả lập, điều phối menu Console và tách đồng hồ đo Benchmark. | — |
-
+| `Program.cs` | Khởi tạo 15 sản phẩm mẫu mặc định, điều phối menu 7 chức năng (CRUD đồng bộ, lọc & xếp hạng, đối chứng) và chạy Benchmark độc lập trên 1.000.000 sản phẩm. | — |
 *(Trong đó: N là tổng số sản phẩm, $M$ là số mức giá phân biệt trên cây, h là chiều cao cây, và k là số sản phẩm khớp khoảng giá).*
 
 ---
@@ -52,17 +51,20 @@ dotnet build
 # 2. Chạy chương trình (trên môi trường .NET 8.0)
 dotnet run
 
-# Hoặc chạy trên môi trường chỉ cài .NET 10.0:
-dotnet run --roll-forward Major
+# Hoặc chạy trên môi trường chỉ cài .NET 10.0 (macOS / Windows):
+DOTNET_ROLL_FORWARD=Major dotnet run**
 ```
 
 ### 2.3. Hướng dẫn sử dụng Menu
-Khi chương trình khởi chạy, chọn chức năng bằng cách nhập phím số tương ứng:
-- **Phím `1` — Nạp dữ liệu giả lập (1.000.000 sản phẩm):** Sinh ngẫu nhiên 1.000.000 sản phẩm và nạp toàn bộ vào cây `ProductBST`, hiển thị thời gian nạp, số nút mức giá và chiều cao cây.
-- **Phím `2` — Lọc khoảng giá và Xếp hạng:** Nhập giá thấp nhất (`minPrice`) và giá cao nhất (`maxPrice`), hệ thống trả về tổng số sản phẩm thỏa điều kiện cùng danh sách 15 sản phẩm có `Rating` cao nhất.
-- **Phím `3` — Chạy Benchmark kiểm chứng tốc độ thực thi:** Đối chiếu thời gian chạy của `BST + MergeSort` với `LinearFilter + InsertionSort` trên khoảng giá `150.000đ – 350.000đ`.
+Ngay khi khởi chạy, hệ thống tự động nạp sẵn **15 sản phẩm mẫu (`SP01`–`SP15`)** vào cả `RawData` và cây `ProductBST` để thao tác trực tiếp. Nhập phím số tương ứng để chọn chức năng:
+- **Phím `1` — Hiển thị danh sách sản phẩm hiện có:** In toàn bộ danh sách sản phẩm hiện tại cùng tổng số lượng sản phẩm, số nút mức giá (`NodeCount`) và chiều cao thực tế của cây (`Height()`).
+- **Phím `2` — Thêm sản phẩm mới:** Nhập `Id`, `Name`, `Price`, `Rating`; tự động chuẩn hóa mã in hoa, chặn trùng `Id` không phân biệt hoa/thường và thêm đồng bộ vào cả `ProductBST` lẫn `RawData`.
+- **Phím `3` — Cập nhật sản phẩm (theo ID):** Tìm sản phẩm theo `Id` (nhấn `Enter` để giữ nguyên trường không muốn sửa); nếu đổi giá bán, hệ thống gọi `bst.UpdatePrice()` để dời sản phẩm sang nhánh giá mới trên cây.
+- **Phím `4` — Xóa sản phẩm (theo ID):** Tìm và xóa đồng bộ sản phẩm khỏi cả cây `ProductBST` lẫn danh sách `RawData` (nếu nút trên cây có nhiều sản phẩm trùng giá thì các sản phẩm còn lại vẫn được giữ nguyên).
+- **Phím `5` — Lọc khoảng giá và Xếp hạng:** Nhập giá thấp nhất (`minPrice`) và giá cao nhất (`maxPrice`), lọc nhanh bằng `bst.RangeSearch()` và sắp xếp kết quả bằng `ProductSorter.MergeSort()` (`Rating` giảm dần, trùng `Rating` xếp giá tăng dần).
+- **Phím `6` — Đối chứng thuật toán trên tập dữ liệu hiện tại:** Chạy song song `BST + MergeSort` và `LinearFilter + InsertionSort` trên tập dữ liệu hiện có để đối chiếu kết quả đầu ra của hai luồng.
+- **Phím `7` — Chạy Benchmark dữ liệu lớn (1.000.000 sản phẩm):** Sinh độc lập 1.000.000 sản phẩm trên vùng nhớ riêng (`bigRawData`, `bigBst`), chạy JIT Warm-up và xuất bảng so sánh tốc độ từng công đoạn (Lọc, Sắp xếp, Tổng quy trình) mà không làm mất 15 sản phẩm mẫu ban đầu.
 - **Phím `0` — Thoát chương trình.**
-
 ---
 
 ## 3. Chi tiết các Module & Lịch sử cải tiến
@@ -102,43 +104,52 @@ Mã nguồn cũ được giữ lại dưới dạng chú thích (comment) trong 
    - **Khắc phục:** Vô hiệu hóa khối ném ngoại lệ tại `Product.cs` và chuyển chốt chặn sang `ProductBST.Insert()` theo nguyên lý tách bạch trách nhiệm (Separation of Concerns): `Product` chỉ lưu trữ thuộc tính, còn việc bảo vệ tính toàn vẹn của khóa tìm kiếm do tầng cấu trúc dữ liệu kiểm soát.
 
 ---
-### 3.2 Module `Program.cs` — Tạo dữ liệu thử nghiệm, Menu điều khiển & Đo hiệu năng
+### 3.2 Module `Program.cs` — Khởi tạo dữ liệu, Menu 7 chức năng & Đo hiệu năng
 
-File `Program.cs` là điểm chạy chính của ứng dụng Console, phụ trách tạo tập dữ liệu giả lập 1.000.000 sản phẩm, xử lý menu tương tác người dùng và chạy thực nghiệm so sánh tốc độ giữa hai luồng xử lý: **luồng tối ưu (`BST + MergeSort`)** và **luồng cơ sở (`LinearFilter + InsertionSort`)**.
+File `Program.cs` là điểm chạy chính của ứng dụng Console, đảm nhiệm hai nhóm tác vụ tách biệt: quản lý tương tác CRUD và kiểm thử ca biên trên **tập dữ liệu mẫu nhỏ (15 sản phẩm)** ở các phím `1–6`, đồng thời chạy thực nghiệm đối chứng hiệu năng độc lập trên **1.000.000 sản phẩm** ở phím `7`.
 
 #### 3.2.1 Các chức năng chính trong file
 
-- **`GenerateData(int count)`**: Tạo ngẫu nhiên `count` sản phẩm (mặc định là `1.000.000` sản phẩm) lưu vào danh sách `RawData`.
-   - Mã sản phẩm (`Id`) tự động căn độ dài chữ số theo quy mô dữ liệu (`"D" + digits`, ví dụ `SP0000001` đến `SP1000000`).
-   - Giá bán (`Price`) sinh ngẫu nhiên trong khoảng `10.000đ – 5.000.000đ` với bước nhảy `1.000đ` (`rnd.Next(10, 5001) * 1000.0`), tạo ra tối đa `4.991` mức giá khác nhau.
-   - Điểm đánh giá (`Rating`) lấy ngẫu nhiên từ `4.0` đến `5.0` sao (làm tròn 1 chữ số thập phân).
-- **Menu chức năng trong `Main()`**:
-   - **Phím `1` (Nạp dữ liệu):** Gọi `GenerateData(1000000)`, sau đó lần lượt chèn toàn bộ vào cây `ProductBST`. Chương trình dùng `Stopwatch` để đo thời gian nạp và in ra tổng số sản phẩm (`Count`), số nút mức giá (`NodeCount`) cùng chiều cao thực tế của cây (`Height()`).
-   - **Phím `2` (Lọc khoảng giá và xếp hạng):** Nhập khoảng `[minPrice, maxPrice]` từ bàn phím, gọi `bst.RangeSearch(minPrice, maxPrice)` để lọc và dùng `ProductSorter.MergeSort` để sắp xếp giảm dần theo `Rating`. Kết quả in ra tổng số sản phẩm tìm thấy kèm danh sách 15 sản phẩm đứng đầu.
-   - **Phím `3` (Chạy Benchmark):** Chạy đối chứng tốc độ trên khoảng giá cố định `150.000đ – 350.000đ` (lọc ra khoảng ~40.000 sản phẩm) giữa `BST + MergeSort` và `LinearFilter + InsertionSort`. Kết quả được tách riêng thành 3 phần: thời gian bước Lọc, thời gian bước Sắp xếp và Tổng thời gian toàn quy trình.
-   - **Phím `0`:** Thoát chương trình.
+- **`InitSampleData(List<Product> rawData, ProductBST bst)`**: Nạp sẵn 15 sản phẩm mẫu (`SP01`–`SP15`) vào cả danh sách `RawData` và cây `bst` ngay khi khởi động chương trình. Bộ dữ liệu mẫu có sẵn các cặp sản phẩm trùng giá (`250.000đ` và `300.000đ`) để minh họa trực quan cơ chế gom nhóm trùng giá của `ProductBST` và tính ổn định của `MergeSort`.
+- **`GenerateData(int count)`**: Tạo ngẫu nhiên `count` sản phẩm (dùng riêng cho `case "7"` với `1.000.000` sản phẩm) kèm bước xáo trộn Fisher-Yates trước khi nạp vào cây:
+  - Mã sản phẩm (`Id`) tự động căn độ dài chữ số theo quy mô dữ liệu (`"D" + digits`, ví dụ `SP0000001` đến `SP1000000`).
+  - Giá bán (`Price`) sinh ngẫu nhiên trong khoảng `10.000đ – 5.000.000đ` với bước nhảy `1.000đ` (`rnd.Next(10, 5001) * 1000.0`), tạo ra tối đa `4.991` mức giá khác nhau.
+  - Điểm đánh giá (`Rating`) lấy ngẫu nhiên từ `4.0` đến `5.0` sao (làm tròn 1 chữ số thập phân).
+- **Menu 7 chức năng trong `Main()`**:
+  - **Phím `1` (Hiển thị danh sách):** Duyệt `RawData` và xuất bảng thông tin sản phẩm kèm thống kê số lượng sản phẩm, số nút mức giá (`NodeCount`) và chiều cao cây (`Height()`).
+  - **Phím `2` (Thêm sản phẩm mới):** Chuẩn hóa mã ID sang chữ in hoa (`Trim().ToUpper()`), kiểm tra trùng mã trên `RawData`, đối chiếu `bst.Count` trước và sau khi gọi `bst.Insert()` để đảm bảo chỉ thêm vào `RawData` khi cây chấp nhận mức giá hợp lệ.
+  - **Phím `3` (Cập nhật sản phẩm theo ID):** Tìm đối tượng `Product` theo mã ID (không phân biệt hoa/thường); cho phép nhấn `Enter` để giữ nguyên từng trường, riêng trường giá gọi `bst.UpdatePrice()` để tái định vị nút trên cây.
+  - **Phím `4` (Xóa sản phẩm theo ID):** Gỡ sản phẩm khỏi cây bằng `bst.Remove()` và xóa đồng bộ khỏi `RawData` nếu thao tác trên cây thành công.
+  - **Phím `5` (Lọc khoảng giá và xếp hạng):** Nhập khoảng `[minPrice, maxPrice]`, lọc bằng `bst.RangeSearch()` và sắp xếp giảm dần theo `Rating` bằng `ProductSorter.MergeSort()`.
+  - **Phím `6` (Đối chứng trên tập dữ liệu hiện tại):** Chạy song song `BST + MergeSort` và `LinearFilter + InsertionSort` trên `RawData`, so khớp từng vị trí `Id` để xác nhận kết quả đầu ra đồng nhất 100%.
+  - **Phím `7` (Chạy Benchmark 1.000.000 sản phẩm):** Khởi tạo hai cấu trúc cục bộ riêng biệt (`bigRawData` và `bigBst`), chạy JIT Warm-up và tách đồng hồ `Stopwatch` đo độc lập thời gian Lọc, thời gian Sắp xếp và Tổng thời gian toàn quy trình.
+  - **Phím `0`:** Thoát chương trình.
 
 ---
 
 #### 3.2.2 Các vấn đề gặp phải và cách nhóm khắc phục trong `Program.cs`
 
-Trong quá trình chạy thử nghiệm trên tập 1 triệu bản ghi, file `Program.cs` đã được chỉnh sửa qua 3 đợt (mã nguồn cũ vẫn được giữ lại dưới dạng comment trong file để đối chiếu):
+Trong quá trình xây dựng và kiểm thử ứng dụng, file `Program.cs` đã được hoàn thiện qua nhiều đợt nâng cấp:
 
 1. **Khắc phục tình trạng dữ liệu bị dồn cục vào 10 nút trên cây BST:**
-   - **Vấn đề:** Ở bản đầu tiên, giá sản phẩm chỉ lấy ngẫu nhiên từ một mảng cứng gồm 10 mức giá (`50.000đ` đến `500.000đ`). Điều này làm 1.000.000 sản phẩm bị nhồi hết vào đúng 10 nút (trung bình ~100.000 sản phẩm/nút), khiến cây rất thấp và không thể hiện được khả năng cắt nhánh tìm kiếm của BST.
-   - **Cách sửa:** Chuyển sang sinh giá ngẫu nhiên trong dải `10.000đ – 5.000.000đ` (bước nhảy `1.000đ`). Nhờ vậy cây tạo được ~`4.991` nút mức giá (trung bình ~200 sản phẩm/nút, chiều cao cây khoảng `27`), sát với phân bố giá thực tế và giúp hàm `RangeSearch` đạt đúng hiệu quả $O(\log M + k)$.
+   - **Vấn đề:** Ở bản đầu tiên, giá sản phẩm chỉ lấy ngẫu nhiên từ một mảng cứng gồm 10 mức giá (`50.000đ` đến `500.000đ`), làm 1.000.000 sản phẩm bị nhồi hết vào 10 nút (~100.000 sản phẩm/nút), khiến cây quá thấp và không thể hiện được khả năng cắt nhánh của BST.
+   - **Cách sửa:** Chuyển sang sinh giá ngẫu nhiên trong dải `10.000đ – 5.000.000đ` (bước nhảy `1.000đ`), tạo được ~`4.991` nút mức giá (chiều cao cây khoảng `27`), giúp hàm `RangeSearch` đạt đúng hiệu quả $O(\log M + k)$.
 
-2. **Tách đồng hồ đo Lọc vs Sắp xếp và thêm bước chạy nháp (Warm-up):**
-   - **Vấn đề:** Lúc mới viết hàm Benchmark, nhóm bấm chung một đồng hồ `Stopwatch` cho cả bước lọc lẫn `MergeSort`. Vì thời gian sắp xếp mất vài chục mili-giây trong khi tìm kiếm trên BST chỉ mất hơn 1 mili-giây nên chi phí sắp xếp đã che lấp hoàn toàn tốc độ của cây. Ngoài ra, do chưa có bước chạy nháp nên luồng BST chạy trước phải gánh thêm độ trễ biên dịch lần đầu (JIT) của .NET, dẫn đến kết quả đo bị ngược (`BST nhanh hơn 0.93 lần` so với duyệt tuyến tính).
-   - **Cách sửa:** Thêm đoạn chạy nháp ở đầu `case "3"` để .NET biên dịch sẵn mã máy cho cả 4 hàm (`RangeSearch`, `LinearFilter`, `MergeSort`, `InsertionSort` trên mẫu nhỏ 2 phần tử), đồng thời tách riêng `Stopwatch` để đo độc lập từng bước Lọc và Sắp xếp.
+2. **Tách đồng hồ đo Lọc vs Sắp xếp và thêm bước chạy nháp (JIT Warm-up):**
+   - **Vấn đề:** Việc bấm chung một đồng hồ `Stopwatch` cho cả bước lọc lẫn sắp xếp làm chi phí sắp xếp che lấp tốc độ tìm kiếm của cây; đồng thời luồng chạy trước phải gánh thêm độ trễ biên dịch lần đầu (JIT) của .NET, dẫn đến kết quả đo bị ngược (`0,93x`).
+   - **Cách sửa:** Thêm bước chạy nháp ở đầu `case "7"` để .NET biên dịch sẵn mã máy cho cả 4 hàm (`RangeSearch`, `LinearFilter`, `MergeSort`, `InsertionSort` trên mẫu nhỏ 2 phần tử), đồng thời tách riêng `Stopwatch` cho từng công đoạn.
 
 3. **Cập nhật luồng đối chứng sang `LinearFilter + InsertionSort` và chuẩn hóa hiển thị:**
-   - **Vấn đề:** Nếu cả hai bên đều dùng `MergeSort` thì thực chất chỉ mới so sánh mỗi khâu tìm kiếm. Bên cạnh đó, màn hình Console trên Windows mặc định bị lỗi hiển thị dấu tiếng Việt.
-   - **Cách sửa:** Đổi luồng đối chứng sang `LinearFilter + InsertionSort` (O(N + k^2)) để thấy rõ mức chênh lệch khi kết hợp cấu trúc cây và thuật toán sắp xếp O(k log k). Khoảng giá test được giữ ở mức `150.000đ – 350.000đ` (~40.000 sản phẩm) để `InsertionSort` chạy mất vài giây — đủ tạo cách biệt rõ ràng (nhanh hơn khoảng 200–360 lần tùy cấu hình máy) mà không làm treo máy khi chạy demo. Ngoài ra, nhóm bổ sung `Console.OutputEncoding = Encoding.UTF8` ở đầu hàm `Main` và in thêm tổng số lượng sản phẩm khớp điều kiện ở chức năng lọc phím `2`.
-4. **Liên kết khoảng giá nhập ở Chức năng 2 với Chức năng 3:**
-   - **Vấn đề:** Ở bản trước, hai biến `testMin` và `testMax` được khai báo cục bộ và gán cứng `150.000đ - 350.000đ` ngay trong `case "3"`. Do đó chức năng Benchmark bị tách rời với khoảng giá người dùng vừa nhập ở phím `2`, không thể đo tốc độ trực tiếp trên khoảng giá vừa tra cứu.
-   - **Cách sửa:** Đưa khai báo `testMin` và `testMax` ra ngoài vòng lặp `while` ở đầu hàm `Main` (giữ mốc mặc định `150.000đ - 350.000đ` phòng trường hợp bấm thẳng phím `3` trước khi chạy phím `2`). Trong `case "2"`, ngay sau khi kiểm tra hợp lệ bằng `double.TryParse`, gán `testMin = minPrice;` và `testMax = maxPrice;` để lưu lại khoảng giá mới nhất vào bộ nhớ, đồng thời xóa hai dòng khai báo cũ trong `case "3"`. Từ đây `case "3"` sẽ đo trên chính khoảng giá vừa lọc; khi muốn đổi khoảng đo chỉ cần nhập lại ở phím `2` rồi chạy tiếp phím `3`.
+   - **Vấn đề:** Cần một hệ quy chiếu phản ánh đầy đủ chênh lệch giữa kiến trúc tối ưu $O(\log M + k \log k)$ và phương pháp duyệt tuần tự kết hợp sắp xếp cơ bản $O(N + k^2)$, đồng thời xử lý lỗi hiển thị tiếng Việt trên Console.
+   - **Cách sửa:** Đối chứng trực tiếp với `LinearFilter + InsertionSort` và cấu hình `Console.OutputEncoding = Encoding.UTF8` ngay đầu hàm `Main`.
 
+4. **Tách biệt dữ liệu mẫu CRUD (`Case 1–6`) khỏi dữ liệu Benchmark lớn (`Case 7`) và đồng bộ cấu trúc song song:**
+   - **Vấn đề:** Ở các bản trước, người dùng bắt buộc phải nạp 1.000.000 sản phẩm mới có dữ liệu thao tác, gây khó khăn khi quan sát các thao tác thêm/sửa/xóa từng sản phẩm; ngược lại, nếu chạy Benchmark trên cùng biến `RawData` và `bst` sẽ làm mất toàn bộ dữ liệu mẫu.
+   - **Cách sửa:** Bổ sung hàm `InitSampleData` nạp sẵn 15 sản phẩm mẫu lúc khởi động; đồng bộ mọi thao tác CRUD (`case "2"`, `"3"`, `"4"`) giữa danh sách `RawData` và cây `bst` thông qua tham chiếu đối tượng `Product` dùng chung; đồng thời dùng biến cục bộ riêng (`bigRawData`, `bigBst`) trong `case "7"` để tự động giải phóng bộ nhớ sau khi đo xong.
+
+5. **Chuẩn hóa định dạng số thập phân quốc tế (`InvariantCulture`) và chuỗi mã ID:**
+   - **Vấn đề:** Trên các máy cài đặt vùng (Locale) tiếng Việt, `double.TryParse` mặc định hiểu dấu phẩy (`,`) là dấu thập phân nên từ chối các giá trị nhập bằng dấu chấm như `4.9`; đồng thời việc so sánh mã ID phân biệt chữ hoa/thường dễ gây bỏ sót khi người dùng nhập `sp01`.
+   - **Cách sửa:** Thiết lập `CultureInfo.CurrentCulture = CultureInfo.InvariantCulture` ngay đầu hàm `Main` để thống nhất dấu chấm thập phân trên mọi hệ điều hành, và chuẩn hóa toàn bộ ID nhập vào bằng `.Trim().ToUpper()`.
 ---
 ### 3.3 Module `ProductBST.cs` — Cây tìm kiếm theo mức giá và các thao tác thêm, tìm, sửa, xóa
 
