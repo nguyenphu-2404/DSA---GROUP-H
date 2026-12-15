@@ -110,6 +110,9 @@ namespace EcommercePriceSystem
             // Gọi hàm nạp 15 sản phẩm mẫu vào RawData và cây bst khi vừa mở chương trình.
             InitSampleData(RawData, bst);
 
+            // Khởi tạo biến đếm ID. Bắt đầu từ 16 (SP16), tự tăng không bị trùng khi xóa SP 
+            int nextProductId = RawData.Count + 1; 
+
             // Giao diện người dùng ban đầu.
             while (true)
             {
@@ -158,36 +161,9 @@ namespace EcommercePriceSystem
                     case "2": 
                         System.Console.WriteLine("==== THÊM SẢN PHẨM MỚI ====");
 
-                        // 1.Nhập và kiểm tra ID của sản phẩm
-                        System.Console.Write("Nhập ID sản phẩm (VD: SP01): ");
-
-                        // Kiểm tra null hoặc không nhập gì
-                        string newID = Console.ReadLine()?.Trim() ?? "";
-                        if (string.IsNullOrEmpty(newID))
-                        {
-                            System.Console.WriteLine("ID sản phẩm không được để trống!");
-                            break;
-                        }
-
-                        // Chuyển ID sang chữ in hoa.
-                        newID = newID.ToUpper();
-
-                        // Duyệt qua kiểm tra xem ID đã tồn tại trong RawData hay chưa.
-                        bool IsDuplicateID = false;
-                        foreach (Product item in RawData)
-                        {
-                            // Kiểm tra có trùng trong trường hợp người dùng nhập không in hoa (VD: sp01)
-                            if(item.Id.ToUpper() == newID)
-                            {
-                                IsDuplicateID = true;
-                                break;
-                            }
-                        }
-                        if (IsDuplicateID)
-                        {
-                            System.Console.WriteLine($"Mã sản phẩm '{newID}' đã tồn tại! Vui lòng chọn mã khác.");
-                            break;
-                        }
+                        // 1. Tự động sinh ID tăng dần theo chuẩn SPxx (khóa nhập tay để tránh sai định dạng)
+                        string newID = $"SP{nextProductId:D2}";
+                        System.Console.WriteLine($"Mã sản phẩm tự động: {newID}");
 
                         // 2. Nhập và kiểm tra tên sản phẩm.
                         System.Console.Write("Nhập tên sản phẩm: ");
@@ -235,6 +211,10 @@ namespace EcommercePriceSystem
 
                         // Chỉ khi vượt qua được if thì mới thêm vào danh sách RawData để hai luồng đồng bộ dữ liệu.
                         RawData.Add(newProduct);
+                        
+                        // Chỉ tăng mã khi sản phẩm thực sự được thêm thành công
+                        nextProductId++; 
+
                         System.Console.WriteLine($"Đã thêm thành công sản phẩm: {newProduct}");
                         break;
 
