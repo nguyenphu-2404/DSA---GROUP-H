@@ -494,6 +494,34 @@ namespace EcommercePriceSystem
                         }
 
                         Console.WriteLine("=== KẾT QUẢ ĐỐI CHỨNG ===");
+                        // In danh sách sản phẩm lọc được từ luồng 1: BST + MergeSort
+                        Console.WriteLine($"[Luồng 1: BST + MergeSort] Tìm thấy {bstCheckResult.Count} sản phẩm:");
+                        if (bstCheckResult.Count == 0)
+                        {
+                            Console.WriteLine("  (Không có sản phẩm nào trong khoảng giá này)");
+                        }
+                        else
+                        {
+                            for (int i = 0; i < bstCheckResult.Count; i++)
+                            {
+                                // Tự động gọi override ToString() của Product để hiển thị đầy đủ ID, Tên, Giá, Rating
+                                Console.WriteLine($"  {i + 1}. {bstCheckResult[i]}");
+                            }
+                        }
+
+                        // In danh sách sản phẩm lọc được từ luồng 2: LinearFilter + InsertionSort
+                        Console.WriteLine($"[Luồng 2: LinearFilter + InsertionSort] Tìm thấy {linearCheckResult.Count} sản phẩm:");
+                        if (linearCheckResult.Count == 0)
+                        {
+                            Console.WriteLine("  (Không có sản phẩm nào trong khoảng giá này)");
+                        }
+                        else
+                        {
+                            for (int i = 0; i < linearCheckResult.Count; i++)
+                            {
+                                Console.WriteLine($"  {i + 1}. {linearCheckResult[i]}");
+                            }
+                        }
                         if (sameProductSet && sameRatingOrder)
                         {
                             Console.WriteLine($"[KHỚP 100%] Tập sản phẩm ({bstCheckResult.Count} SP) và thứ tự điểm Rating giảm dần hoàn toàn trùng khớp.");
