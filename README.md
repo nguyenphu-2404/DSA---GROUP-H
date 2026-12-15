@@ -4,25 +4,16 @@
 
 ## 1. Giới thiệu dự án
 
-### 1.1. Bối cảnh và mục tiêu
-Trên các sàn thương mại điện tử, người dùng thường xuyên lọc sản phẩm trong một khoảng ngân sách `[minPrice, maxPrice]` và yêu cầu sắp xếp kết quả theo điểm đánh giá (`Rating`) từ cao xuống thấp. Khi dữ liệu lên tới hàng triệu sản phẩm, cách duyệt tuần tự toàn bộ danh sách kết hợp các thuật toán sắp xếp cơ bản sẽ gây độ trễ lớn.
-
-Dự án này xây dựng một ứng dụng Console bằng ngôn ngữ C# nhằm:
-1. Tổ chức dữ liệu sản phẩm theo giá bán bằng **Cây tìm kiếm nhị phân (`ProductBST`)**, gom các sản phẩm trùng giá vào cùng một nút để giảm số lượng nút trên cây và hỗ trợ cắt nhánh nhanh khi truy vấn khoảng giá.
-2. Kết hợp **Thuật toán Sắp xếp trộn (`MergeSort`)** giữ tính ổn định để xếp hạng các sản phẩm sau khi lọc theo tiêu chí `Rating` giảm dần (nếu trùng điểm đánh giá thì giữ nguyên thứ tự giá tăng dần từ cây BST).
-3. Thực nghiệm đo lường và so sánh hiệu năng trên tập **1.000.000 sản phẩm** giữa **luồng tối ưu (`BST + MergeSort`)** và **luồng cơ sở (`LinearFilter + InsertionSort`)**.
-
-### 1.2. Kiến trúc hệ thống và cấu trúc thư mục
-
 ```text
-HeThongLocGia/
-├── HeThongLocGia.csproj     # Cấu hình dự án .NET (net8.0)
-├── HeThongLocGia.slnx       # Solution file
-├── Product.cs               # Lớp mô hình thực thể Sản phẩm
-├── ProductBST.cs            # Cấu trúc Cây tìm kiếm nhị phân theo mức giá & các thao tác CRUD
-├── ProductSorter.cs         # Các thuật toán sắp xếp (MergeSort, InsertionSort) và lọc tuyến tính
-├── Program.cs               # Sinh dữ liệu giả lập, menu tương tác và đo hiệu năng (Benchmark)
-└── README.md                # Tài liệu hướng dẫn và mô tả kỹ thuật
+DSA---GROUP-H/
+├── README.md                    # Tài liệu hướng dẫn và mô tả kỹ thuật
+└── HeThongLocGia/
+    ├── HeThongLocGia.csproj     # Cấu hình dự án .NET (net8.0)
+    ├── HeThongLocGia.slnx       # Solution file
+    ├── Product.cs               # Lớp mô hình thực thể Sản phẩm
+    ├── ProductBST.cs            # Cấu trúc Cây tìm kiếm nhị phân theo mức giá & các thao tác CRUD
+    ├── ProductSorter.cs         # Các thuật toán sắp xếp (MergeSort, InsertionSort) và lọc tuyến tính
+    └── Program.cs               # Sinh dữ liệu giả lập, menu tương tác và đo hiệu năng (Benchmark)
 ```
 
 | Module | Vai trò chính | Độ phức tạp lý thuyết |
@@ -52,7 +43,7 @@ dotnet build
 dotnet run
 
 # Hoặc chạy trên môi trường chỉ cài .NET 10.0 (macOS / Windows):
-DOTNET_ROLL_FORWARD=Major dotnet run**
+DOTNET_ROLL_FORWARD=Major dotnet run
 ```
 
 ### 2.3. Hướng dẫn sử dụng Menu
@@ -83,7 +74,7 @@ Ngay khi khởi chạy, hệ thống tự động nạp sẵn **15 sản phẩm 
 | `Id` | `string` | Mã định danh duy nhất của sản phẩm, định dạng động theo quy mô dữ liệu (`SP0000001` đến `SP1000000` khi N = 1.000.000). |
 | `Name` | `string` | Tên hiển thị của sản phẩm (ví dụ: `Sản phẩm 1`). |
 | `Price` | `double` | Giá bán sản phẩm (VNĐ) — (khóa tìm kiếm chính) trên cây BST. |
-| `Rating` | `double` | Điểm đánh giá chất lượng từ `4.0` đến `5.0` sao — (khóa sắp xếp ưu tiên) trong `MergeSort`. |
+| `Rating` | `double` | Điểm đánh giá chất lượng từ `0.0` đến `5.0` sao (khi sinh ngẫu nhiên `1.000.000` sản phẩm lấy trong đoạn `4.0`–`5.0`) — khóa sắp xếp ưu tiên trong `MergeSort`. |
 | `Product(...)` | `Constructor` | Khởi tạo đối tượng `Product` với đầy đủ 4 thuộc tính (`id`, `name`, `price`, `rating`). |
 | `ToString()` | `override string` | Chuẩn hóa chuỗi xuất ra Console theo dạng bảng căn lề cố định để đối chiếu kết quả. |
 
@@ -100,7 +91,7 @@ Mã nguồn cũ được giữ lại dưới dạng chú thích (comment) trong 
    - **Vấn đề cũ:** Chuỗi định dạng ban đầu viết nhầm ký tự chữ `O` thay vì số `0` (`:NO`) khiến giá tiền không có dấu phân cách hàng nghìn, đồng thời độ rộng khung mã `{Id,-7}` chỉ chứa tối đa 7 ký tự nên khi mã chạy tới hàng triệu (`SP1000000` – 9 ký tự) làm đẩy lệch cột phân cách `|`.
    - **Khắc phục:** Đổi định dạng số sang `:N0` và mở rộng khung căn lề trái thành `{Id,-9}` để bảng kết quả thẳng cột trên mọi quy mô dữ liệu.
 2. **Tách bạch trách nhiệm kiểm tra dữ liệu đầu vào:**
-   - **Vấn đề cũ:** Khối kiểm tra `if (price < 0 || double.IsNaN(price) || double.IsInfinity(price))` đặt trong Constructor và ném ngoại lệ `ArgumentException` làm chương trình dừng đột ngột ngay tại bước khởi tạo đối tượng khi chạy các bài kiểm thử biên (`TC17`, `TC18`).
+   - **Vấn đề cũ:** Khối kiểm tra `if (price < 0 || double.IsNaN(price) || double.IsInfinity(price))` đặt trong Constructor và ném ngoại lệ `ArgumentException` làm chương trình dừng đột ngột ngay tại bước khởi tạo đối tượng khi chạy các bài kiểm thử ca biên.
    - **Khắc phục:** Vô hiệu hóa khối ném ngoại lệ tại `Product.cs` và chuyển chốt chặn sang `ProductBST.Insert()` theo nguyên lý tách bạch trách nhiệm (Separation of Concerns): `Product` chỉ lưu trữ thuộc tính, còn việc bảo vệ tính toàn vẹn của khóa tìm kiếm do tầng cấu trúc dữ liệu kiểm soát.
 
 ---
@@ -118,10 +109,10 @@ File `Program.cs` là điểm chạy chính của ứng dụng Console, đảm n
 - **Menu 7 chức năng trong `Main()`**:
   - **Phím `1` (Hiển thị danh sách):** Duyệt `RawData` và xuất bảng thông tin sản phẩm kèm thống kê số lượng sản phẩm, số nút mức giá (`NodeCount`) và chiều cao cây (`Height()`).
   - **Phím `2` (Thêm sản phẩm mới):** Chuẩn hóa mã ID sang chữ in hoa (`Trim().ToUpper()`), kiểm tra trùng mã trên `RawData`, đối chiếu `bst.Count` trước và sau khi gọi `bst.Insert()` để đảm bảo chỉ thêm vào `RawData` khi cây chấp nhận mức giá hợp lệ.
-  - **Phím `3` (Cập nhật sản phẩm theo ID):** Tìm đối tượng `Product` theo mã ID (không phân biệt hoa/thường); cho phép nhấn `Enter` để giữ nguyên từng trường, riêng trường giá gọi `bst.UpdatePrice()` để tái định vị nút trên cây.
+  - **Phím `3` (Cập nhật sản phẩm theo ID):** Tìm đối tượng `Product` theo mã ID (không phân biệt hoa/thường); áp dụng cơ chế **kiểm tra 2 pha** (kiểm tra hợp lệ đủ cả Tên, Giá, `Rating` trước khi áp dụng; nếu có trường sai sẽ giữ nguyên toàn bộ dữ liệu cũ), riêng trường giá gọi `bst.UpdatePrice()` để tái định vị nút trên cây.
   - **Phím `4` (Xóa sản phẩm theo ID):** Gỡ sản phẩm khỏi cây bằng `bst.Remove()` và xóa đồng bộ khỏi `RawData` nếu thao tác trên cây thành công.
   - **Phím `5` (Lọc khoảng giá và xếp hạng):** Nhập khoảng `[minPrice, maxPrice]`, lọc bằng `bst.RangeSearch()` và sắp xếp giảm dần theo `Rating` bằng `ProductSorter.MergeSort()`.
-  - **Phím `6` (Đối chứng trên tập dữ liệu hiện tại):** Chạy song song `BST + MergeSort` và `LinearFilter + InsertionSort` trên `RawData`, so khớp từng vị trí `Id` để xác nhận kết quả đầu ra đồng nhất 100%.
+  - **Phím `6` (Đối chứng trên tập dữ liệu hiện tại):** Chạy song song `BST + MergeSort` và `LinearFilter + InsertionSort` trên `RawData`, đối chiếu khớp 100% tập sản phẩm và thứ tự `Rating` giảm dần; đồng thời hiển thị `[LƯU Ý]` giải thích khi nhóm đồng hạng `Rating` khác thứ tự `Id` (do `BST + MergeSort` xếp giá tăng dần còn `LinearFilter + InsertionSort` giữ thứ tự gốc trong `RawData`).
   - **Phím `7` (Chạy Benchmark 1.000.000 sản phẩm):** Khởi tạo hai cấu trúc cục bộ riêng biệt (`bigRawData` và `bigBst`), chạy JIT Warm-up và tách đồng hồ `Stopwatch` đo độc lập thời gian Lọc, thời gian Sắp xếp và Tổng thời gian toàn quy trình.
   - **Phím `0`:** Thoát chương trình.
 
@@ -147,9 +138,9 @@ Trong quá trình xây dựng và kiểm thử ứng dụng, file `Program.cs` �
    - **Vấn đề:** Ở các bản trước, người dùng bắt buộc phải nạp 1.000.000 sản phẩm mới có dữ liệu thao tác, gây khó khăn khi quan sát các thao tác thêm/sửa/xóa từng sản phẩm; ngược lại, nếu chạy Benchmark trên cùng biến `RawData` và `bst` sẽ làm mất toàn bộ dữ liệu mẫu.
    - **Cách sửa:** Bổ sung hàm `InitSampleData` nạp sẵn 15 sản phẩm mẫu lúc khởi động; đồng bộ mọi thao tác CRUD (`case "2"`, `"3"`, `"4"`) giữa danh sách `RawData` và cây `bst` thông qua tham chiếu đối tượng `Product` dùng chung; đồng thời dùng biến cục bộ riêng (`bigRawData`, `bigBst`) trong `case "7"` để tự động giải phóng bộ nhớ sau khi đo xong.
 
-5. **Chuẩn hóa định dạng số thập phân quốc tế (`InvariantCulture`) và chuỗi mã ID:**
-   - **Vấn đề:** Trên các máy cài đặt vùng (Locale) tiếng Việt, `double.TryParse` mặc định hiểu dấu phẩy (`,`) là dấu thập phân nên từ chối các giá trị nhập bằng dấu chấm như `4.9`; đồng thời việc so sánh mã ID phân biệt chữ hoa/thường dễ gây bỏ sót khi người dùng nhập `sp01`.
-   - **Cách sửa:** Thiết lập `CultureInfo.CurrentCulture = CultureInfo.InvariantCulture` ngay đầu hàm `Main` để thống nhất dấu chấm thập phân trên mọi hệ điều hành, và chuẩn hóa toàn bộ ID nhập vào bằng `.Trim().ToUpper()`.
+5. **Chuẩn hóa mã ID, cập nhật 2 pha và đồng bộ chốt chặn IEEE 754 (commit `987abbb`):**
+   - **Vấn đề:** Việc so sánh mã ID phân biệt chữ hoa/thường dễ gây bỏ sót khi nhập `sp01`; đồng thời ở các ca biên, nhập `Rating = NaN`, giá `NaN`/`±Infinity` ở Benchmark hoặc sửa tên trước khi kiểm tra giá/Rating ở `case "3"` có thể gây ghi đè dữ liệu một phần.
+   - **Cách sửa:** Chuẩn hóa toàn bộ ID nhập vào bằng `.Trim().ToUpper()`, tách `case "3"` thành 2 pha (kiểm tra hợp lệ đủ 3 trường rồi mới ghi), và đồng bộ điều kiện chặn `NaN`/`±Infinity`/giá âm tại `case "2"`, `case "3"`, `case "7"`.
 ---
 ### 3.3 Module `ProductBST.cs` — Cây tìm kiếm theo mức giá và các thao tác thêm, tìm, sửa, xóa
 
@@ -168,7 +159,7 @@ Trong quá trình xây dựng và kiểm thử ứng dụng, file `Program.cs` �
 | :--- | :--- | :--- |
 | `Price` | `double` | Mức giá của nút (không có hai nút cùng giá). |
 | `Items` | `List<Product>` | Các sản phẩm có cùng mức giá `Price`. |
-| `Left` / `Right` | `BSTNode` | Nhánh trái (giá **nhỏ hơn**) / nhánh phải (giá **lớn hơn**). |
+| `Left` / `Right` | `BSTNode?` | Nhánh trái (giá **nhỏ hơn**) / nhánh phải (giá **lớn hơn**). |
 
 **Lớp `ProductBST` (cả cây)**
 
@@ -217,7 +208,7 @@ if (node.Price < max) Search(node.Right, min, max, result);              // ch�
 
 **d) Sửa giá (`UpdatePrice`).** Cây được sắp theo giá nên không thể sửa giá "tại chỗ". Cách làm: (1) kiểm tra giá mới hợp lệ, (2) xóa sản phẩm theo **giá cũ**, (3) gán giá mới, (4) chèn lại. Thứ tự này không được đảo, vì `Remove` tìm nút theo giá hiện tại của sản phẩm. Sửa tên hoặc điểm đánh giá không ảnh hưởng cây nên gán trực tiếp.
 
-#### 3.3.4 Ví dụ minh họa (5 mẫu chuột — trùng với TC03, TC04)
+#### 3.3.4 Ví dụ minh họa trên cây BST (5 mẫu chuột)
 Nạp theo thứ tự `M4 (450k)`, `M1 (150k)`, `M5 (800k)`, `M2 (250k)`, `M3 (320k)`:
 ```text
             450k [M4]
@@ -238,15 +229,15 @@ Nạp theo thứ tự `M4 (450k)`, `M1 (150k)`, `M5 (800k)`, `M2 (250k)`, `M3 (3
 
 #### 3.3.5 Các lỗi đã tìm thấy, cách sửa và bài học rút ra
 
-Phần này ghi lại những lỗi thật mà nhóm gặp trong quá trình viết và kiểm thử. Mỗi lỗi gồm: **Vấn đề → Nguyên nhân → Cách sửa → Bài học**. Các mã `TC` là test case trong tài liệu "Bộ Test Case Toàn Diện" của nhóm.
+Phần này ghi lại những lỗi thật mà nhóm gặp trong quá trình viết và kiểm thử. Mỗi lỗi gồm: **Vấn đề → Nguyên nhân → Cách sửa → Bài học**.
 
-**Lỗi 1 — Giá `NaN` làm hỏng cả cây** *(TC21, commit a00e5f7)*
+**Lỗi 1 — Giá `NaN` làm hỏng cả cây** *(commit `a00e5f7`, xác nhận ở `MT22`)*
 - **Vấn đề:** Bản đầu của `Insert` chỉ chặn sản phẩm `null`. Khi thử chèn sản phẩm có giá `NaN`, các sản phẩm chèn sau đó có thể "biến mất" khi tìm kiếm. Nhóm đã mô phỏng: chèn A, `NaN`, B, C thì B và C không còn tìm thấy được.
 - **Nguyên nhân:** `NaN` không lớn hơn, không nhỏ hơn, không bằng bất kỳ số nào, nên luôn bị đẩy sang nhánh phải; mọi sản phẩm chèn tiếp theo nối vào sau nó và đường đi tìm kiếm không còn đúng.
 - **Cách sửa:** Thêm cổng kiểm tra `!(p.Price >= 0)` (xem 3.3.3a). Một điều kiện chặn được cả giá âm lẫn `NaN`.
 - **Bài học:** Số thực (`double`) có giá trị đặc biệt mà phép so sánh thông thường không xử lý được. Với dữ liệu làm "khóa" của cây, phải kiểm tra tính hợp lệ **ngay tại cửa vào**, và nên viết điều kiện theo kiểu "chỉ nhận cái hợp lệ" (`>= 0`) thay vì "loại cái sai" (`< 0`).
 
-**Lỗi 2 — `UpdatePrice` làm mất sản phẩm khi giá mới là `Infinity`** *(TC27, commit 0bcf7ec)*
+**Lỗi 2 — `UpdatePrice` làm mất sản phẩm khi giá mới là `Infinity`** *(commit `0bcf7ec`, xác nhận ở `MT25`)*
 - **Vấn đề:** Đổi giá một sản phẩm sang `+Infinity` thì sản phẩm biến mất khỏi cây, trong khi hàm vẫn trả về kết quả bình thường.
 - **Nguyên nhân:** `UpdatePrice` ban đầu chỉ kiểm tra giá âm/`NaN`. Với `Infinity` nó cho qua, **xóa** sản phẩm khỏi cây rồi mới **chèn lại**, nhưng `Insert` lại từ chối `Infinity`. Kết quả: đã xóa mà không chèn được.
 - **Cách sửa:** (1) Đồng bộ điều kiện giữa `UpdatePrice` và `Insert`; (2) **kiểm tra giá mới trước khi xóa**, nếu không hợp lệ thì thoát ngay, sản phẩm giữ nguyên.
@@ -254,10 +245,10 @@ Phần này ghi lại những lỗi thật mà nhóm gặp trong quá trình vi�
 
 **Lỗi 3 — Nên báo lỗi bằng ngoại lệ (exception) hay bỏ qua im lặng?**
 - **Vấn đề:** Ý tưởng ban đầu là ném `ArgumentException` ngay trong `Product` khi giá không hợp lệ. Khi chạy các ca kiểm thử biên, chương trình dừng đột ngột ở dữ liệu xấu thay vì tiếp tục xử lý.
-- **Cách sửa:** Bỏ ngoại lệ trong `Product`; đặt cổng kiểm tra tại `ProductBST.Insert`, dữ liệu xấu bị **bỏ qua** và số đếm không đổi (TC07, TC21, TC22).
+- **Cách sửa:** Bỏ ngoại lệ trong `Product`; đặt cổng kiểm tra tại `ProductBST.Insert`, dữ liệu xấu bị **bỏ qua** và số đếm không đổi (`MT21`, `MT22`).
 - **Bài học:** `Product` chỉ nên lưu dữ liệu; cây mới là nơi cần bảo vệ khóa tìm kiếm. Đặt kiểm tra đúng chỗ cần bảo vệ thì code gọn hơn. Đổi lại, người gọi `Insert` không biết sản phẩm bị từ chối (xem mục hạn chế 3.3.7).
 
-**Lỗi 4 — Dữ liệu thử nghiệm làm cây "trông không có ích"** *(TC29, commit 51c334e)*
+**Lỗi 4 — Dữ liệu thử nghiệm làm cây "trông không có ích"** *(commit `51c334e`, xác nhận ở `MT33`)*
 - **Vấn đề:** Kết quả đo ban đầu cho thấy cây BST chỉ nhanh bằng ~0,93 lần tìm kiếm tuần tự (tức chậm hơn).
 - **Nguyên nhân:** Không phải lỗi của cây. Dữ liệu thử chỉ có **10 mức giá**, nên cây chỉ có 10 nút, mỗi nút chứa khoảng 100.000 sản phẩm; việc "bỏ nhánh" gần như không có tác dụng. Ngoài ra, thời gian lọc và sắp xếp bị đo chung, và chưa chạy khởi động (warm-up) cho trình biên dịch.
 - **Cách sửa:** Sinh giá trải từ 10.000đ đến 5.000.000đ (tối đa 4.991 mức giá), cây có khoảng 4.991 nút, cao khoảng 27 tầng; tách đồng hồ đo lọc/sắp xếp; thêm bước chạy khởi động; thêm InsertionSort làm phương án đối chứng.
@@ -273,8 +264,8 @@ Phần này ghi lại những lỗi thật mà nhóm gặp trong quá trình vi�
 
 | Commit | Nội dung | Test case xác nhận |
 | :--- | :--- | :--- |
-| `a00e5f7` | Chặn `null`, giá âm, `NaN`, `±Infinity` tại `Insert` | TC07, TC21, TC22 |
-| `0bcf7ec` | Đồng bộ điều kiện chặn `Infinity` trong `UpdatePrice` | TC27 |
+| `a00e5f7` | Chặn `null`, giá âm, `NaN`, `±Infinity` tại `Insert` | `MT21`, `MT22` |
+| `0bcf7ec` | Đồng bộ điều kiện chặn `Infinity` trong `UpdatePrice` | `MT25` |
 
 **Những kinh nghiệm chung nhóm rút ra**
 1. Kiểm tra dữ liệu ở **cửa vào** của cấu trúc dữ liệu, và dùng một luật chung cho mọi cửa (thêm, sửa).
@@ -283,26 +274,8 @@ Phần này ghi lại những lỗi thật mà nhóm gặp trong quá trình vi�
 4. Khi đo hiệu năng, nghi ngờ dữ liệu thử trước khi nghi ngờ thuật toán.
 5. Mỗi lần sửa code, chạy lại toàn bộ bộ test (hồi quy) để chắc rằng không làm hỏng phần đã đúng.
 
-#### 3.3.6 Kết quả kiểm thử liên quan đến `ProductBST`
-Toàn bộ **30/30 test case đạt (PASS)** trên commit `5569e1d`, vượt yêu cầu tối thiểu 10 test case của đề bài. Các test case liên quan trực tiếp đến cây:
-
-| Mã | Tình huống | Kết quả mong đợi |
-| :--- | :--- | :--- |
-| TC03 | Nạp 5 mẫu chuột khác giá | `Count = 5`, `NodeCount = 5` |
-| TC04 | `RangeSearch(200k, 500k)` | `M2 → M3 → M4`, giá tăng dần |
-| TC06 | Cây rỗng | Danh sách rỗng, `Height = 0` |
-| TC07 | `Insert(null)` | Không lỗi, `Count = 0` |
-| TC08 | 3 sản phẩm cùng giá 300.000đ | `Count = 3`, `NodeCount = 1`, `Height = 1` |
-| TC09 / TC10 | `min == max` có / không có sản phẩm | Đúng 1 sản phẩm / rỗng |
-| TC11 | `min > max` hoặc chứa `NaN` | Rỗng, không lỗi |
-| TC12 | Khoảng giá nằm hẳn ngoài dữ liệu | Rỗng |
-| TC21 | Chèn `NaN`, `+Infinity`, `-Infinity` | Từ chối hết, `Count = 0` |
-| TC22 | Giá âm / giá 0đ | Từ chối giá âm, nhận giá 0đ |
-| TC23 | `FindByPrice` rồi xóa list trả về | Dữ liệu trong cây không đổi |
-| TC24 | `Remove` 1 sản phẩm trong nút có 2 sản phẩm | `Count` giảm, `NodeCount` giữ nguyên |
-| TC25 | Xóa nút gốc có 2 con | Thay bằng nút kế cận, thứ tự in-order đúng |
-| TC26 | `Remove(null)`, đối tượng lạ, nút lá | `false`, `false`, `true` |
-| TC27 | `UpdatePrice` hợp lệ và giá âm/`NaN`/`Infinity` | Đổi được giá hợp lệ; giá sai bị từ chối, sản phẩm không mất |
+#### 3.3.6 Kiểm thử & Hiệu năng liên quan đến `ProductBST`
+Toàn bộ các thao tác CRUD, gom nhóm trùng giá và ca biên của `ProductBST` được kiểm chứng trực tiếp trong bộ **34 kịch bản kiểm thử thủ công (`MT01`–`MT34`)** ở Mục 4.1 (trọng tâm: `MT01`, `MT04`–`MT08`, `MT13`–`MT15`, `MT21`–`MT22`, `MT24`–`MT25`, `MT28`–`MT30`).
 
 **Hiệu năng (N = 1.000.000 sản phẩm, 4.991 mức giá, cây cao 27 tầng, khoảng giá 150.000đ – 350.000đ, k = 40.272 sản phẩm tìm được):**
 
@@ -321,3 +294,123 @@ Toàn bộ **30/30 test case đạt (PASS)** trên commit `5569e1d`, vượt yê
 - `Remove`, `UpdatePrice`, `FindByPrice` tốn thêm O(s) vì thao tác trên `List<Product>`. `Remove` chỉ xóa khỏi cây, **không** xóa khỏi danh sách gốc `RawData` của `Program.cs`.
 - `Product.Price` có setter công khai: nếu đổi giá trực tiếp sau khi đã chèn vào cây thì cây sẽ sai; luôn dùng `UpdatePrice`.
 - Chiều cao cây tính bằng đệ quy mất O(M); các chú thích trong code vẫn ghi `O(log n + k)`, nên sửa thành `O(log M + k)` cho thống nhất với tài liệu.
+
+### 3.4 Module `ProductSorter.cs` — Thuật toán Sắp xếp ổn định & Lọc tuyến tính đối chứng
+
+#### 3.4.1 Vai trò trong hệ thống
+
+`ProductSorter.cs` (namespace `EcommercePriceSystem`) phụ trách tầng giải thuật xếp hạng và tạo luồng đối chứng hiệu năng cho toàn bộ hệ thống:
+
+* **Xếp hạng đa tiêu chí giữ tính ổn định (`MergeSort`):** Nhận danh sách `k` sản phẩm đã có sẵn thứ tự giá tăng dần từ `ProductBST.RangeSearch` và sắp xếp giảm dần theo điểm đánh giá (`Rating`) với độ phức tạp $O(k \log k)$ trong mọi trường hợp. Khi hai sản phẩm trùng `Rating`, thuật toán bảo toàn thứ tự giá tăng dần (sản phẩm rẻ hơn đứng trước).
+
+* **Cung cấp luồng cơ sở đối chứng (`LinearFilter` & `InsertionSort`):** Cài đặt tìm kiếm tuần tự $O(N)$ và sắp xếp chèn ổn định $O(k^2)$ làm hệ quy chiếu cho chức năng đối chứng và Benchmark (`case "6"` và `case "7"` trong `Program.cs`), giúp lượng hóa trực tiếp cách biệt giữa kiến trúc tối ưu $O(\log M + k \log k)$ và phương pháp truyền thống $O(N + k^2)$.
+
+* **Đảm bảo an toàn dữ liệu biên:** Xử lý an toàn danh sách `null`, rỗng, một phần tử, khoảng giá đảo ngược (`min > max`) và tự động lọc bỏ các phần tử `null` xen lẫn bên trong danh sách.
+
+#### 3.4.2 Cấu trúc lớp và phương thức
+
+| Phương thức | Phạm vi | Mô tả chức năng | Thời gian | Bộ nhớ phụ | 
+| ----- | ----- | ----- | ----- | ----- | 
+| `MergeSort(List<Product> products)` | `public static` | Điểm gọi chính sắp xếp giảm dần theo `Rating` giữ tính ổn định; kiểm tra `null`, lọc phần tử `null` nội bộ và gọi đệ quy. | $O(k \log k)$ | $O(k)$ | 
+| `MergeSortRecursive(result, left, right)` | `private static` | Chia đôi mảng đệ quy theo chiến lược Chia để trị (Divide & Conquer) đến khi mảng con còn $\le 1$ phần tử. | $O(k \log k)$ | $O(\log k)$ stack | 
+| `Merge(result, left, mid, right)` | `private static` | Trộn hai nửa đã có thứ tự `[left..mid]` và `[mid+1..right]` theo `Rating` giảm dần với điều kiện `>=` bảo toàn tính ổn định. | $O(k)$ mỗi tầng | $O(k)$ | 
+| `InsertionSort(List<Product> products)` | `public static` | Sắp xếp chèn tại chỗ giảm dần theo `Rating` giữ tính ổn định (dịch phần tử khi `<` ngặt); dùng làm mốc đối chứng với `MergeSort`. | Tốt nhất: $O(k)$ / Trung bình & xấu nhất: $O(k^2)$ | $O(1)$ | 
+| `LinearFilter(products, min, max)` | `public static` | Duyệt tuần tự toàn bộ `RawData` lấy các sản phẩm có `Price` thuộc `[min, max]`, bỏ qua phần tử `null`; dùng làm mốc đối chứng với `ProductBST.RangeSearch`. | $O(N)$ | $O(k)$ kết quả | 
+
+#### 3.4.3 Nguyên lý hoạt động & Chốt chặn tính ổn định (Stability)
+
+**a) Chia đôi chống tràn số và điều kiện trộn ổn định trong `MergeSort`:**
+
+```
+int mid = left + (right - left) / 2; // Tránh tràn số nguyên khi (left + right) lớn
+
+```
+
+Tại bước trộn (`Merge`), mọi phần tử trong `leftList` đều đứng trước mọi phần tử trong `rightList` ở danh sách đầu vào (tức có `Price` nhỏ hơn hoặc bằng nhờ kết quả duyệt trung thứ tự từ `ProductBST.RangeSearch`):
+
+```
+if (leftList[i].Rating >= rightList[j].Rating)
+    result[k++] = leftList[i++];
+else
+    result[k++] = rightList[j++];
+
+```
+
+* Dấu `>=` là chốt chặn bắt buộc để giữ **tính ổn định (Stability)**: khi `Rating` bằng nhau, phần tử thuộc nửa trái (giá rẻ hơn) luôn được chọn trước. Nếu sửa thành `>`, phần tử đắt hơn ở nửa phải sẽ bị đẩy lên trước, phá vỡ yêu cầu nghiệp vụ.
+
+**b) Điều kiện dịch chuyển ổn định trong `InsertionSort`:**
+
+```
+while (j >= 0 && products[j].Rating < key.Rating)
+{
+    products[j + 1] = products[j];
+    j--;
+}
+products[j + 1] = key;
+
+```
+
+* Vòng lặp chỉ dịch phần tử đứng trước sang phải khi `Rating` **nhỏ hơn hẳn (`<`)** `key.Rating`. Khi bằng điểm đánh giá, vòng lặp dừng lại nên thứ tự xuất hiện ban đầu được bảo toàn hoàn toàn.
+
+**c) Phòng vệ dữ liệu biên (`null` và khoảng giá không hợp lệ):**
+
+* Cả `MergeSort` và `InsertionSort` đều kiểm tra `if (products == null) return new List<Product>();`, sau đó loại bỏ phần tử `null` bên trong bằng `products.RemoveAll(p => p == null);` trước khi sắp xếp để ngăn `NullReferenceException`.
+
+* `LinearFilter` thoát sớm và trả về danh sách rỗng khi `products == null || min > max`, đồng thời kiểm tra `p != null` trên từng phần tử.
+
+#### 3.4.4 Ví dụ minh họa tính ổn định (Tập 15 sản phẩm mẫu — Menu 5, `MT03`)
+
+Khi khởi động chương trình, `InitSampleData` nạp sẵn 15 sản phẩm mẫu (`SP01`–`SP15`). Chọn **Menu 5** với khoảng giá `[200.000đ, 500.000đ]`, `ProductBST.RangeSearch` trả về 9 sản phẩm đã tăng dần theo giá; sau khi đi qua `ProductSorter.MergeSort`, danh sách được xếp hạng như sau:
+
+```
+Nhóm 4.9★:  SP02 (250.000đ) → SP12 (250.000đ) → SP04 (450.000đ)
+Nhóm 4.8★:  SP14 (210.000đ) → SP06 (300.000đ) → SP09 (420.000đ)
+Các mức sau: SP07 (300.000đ | 4.6★) → SP03 (320.000đ | 4.5★) → SP13 (380.000đ | 4.2★)
+
+```
+
+Trong cả hai nhóm đồng hạng `4.9★` và `4.8★`, các sản phẩm có giá rẻ hơn luôn đứng trước sản phẩm đắt hơn, đồng thời hai sản phẩm cùng giá `250.000đ` (`SP02`, `SP12`) giữ nguyên thứ tự thêm ban đầu.
+
+#### 3.4.5 Hạn chế đã biết
+
+* `MergeSort` cấp phát hai mảng tạm `leftList` và `rightList` ở mỗi lời gọi `Merge`, tốn bộ nhớ phụ $O(k)$ và tạo thêm áp lực cho Garbage Collector khi $k$ lớn (có thể cải tiến bằng kỹ thuật tái sử dụng một mảng đệm duy nhất).
+
+* Cả `MergeSort` và `InsertionSort` thao tác trực tiếp trên đối tượng `List<Product>` truyền vào (gồm cả `RemoveAll`). Trong chương trình hiện tại, dữ liệu gốc trong `ProductBST` và `RawData` vẫn được bảo toàn vì `RangeSearch` và `LinearFilter` luôn trả về danh sách mới độc lập, nhưng nếu gọi trực tiếp từ bên ngoài cần sao chép danh sách trước khi sắp xếp.
+
+* `InsertionSort` có độ phức tạp $O(k^2)$ nên chỉ phù hợp làm mốc đối chứng thực nghiệm, không dùng cho luồng vận hành chính.
+
+* Trong kịch bản giao diện thương mại điện tử chỉ cần hiển thị Top $K$ sản phẩm đầu bảng (ví dụ Top 15), có thể thay việc sắp xếp toàn bộ $k$ phần tử bằng cấu trúc Heap ($O(k \log K)$) để giảm thêm chi phí xử lý khi $k$ rất lớn.
+
+## 4. Kiểm thử hệ thống (QA) & Kết quả Benchmark thực nghiệm
+
+### 4.1 Bộ 34 kịch bản kiểm thử thủ công trên Menu 7 chức năng (`MT01` – `MT34`)
+
+Toàn bộ chương trình `Program.cs` (đã cập nhật bản vá logic mới nhất tại commit `987abbb`) được kiểm thử thủ công trực tiếp qua giao diện Console (`dotnet run` hoặc `dotnet run --roll-forward Major` trên .NET 10) trên tập 15 sản phẩm mặc định (`SP01`–`SP15`, tạo 13 nút mức giá do trùng giá `250.000đ` và `300.000đ`), chia thành **7 nhóm** với **34 kịch bản**:
+
+| Nhóm | Phạm vi kiểm thử | Mã kịch bản | Số lượng | 
+| ----- | ----- | ----- | ----- | 
+| **Nhóm 1** | Hiển thị danh sách 15 SP & định dạng bảng (Menu 1) | `MT01` – `MT02` | 2 | 
+| **Nhóm 2** | Lọc khoảng giá, ca biên & tính ổn định `MergeSort` (Menu 5) | `MT03` – `MT09` | 7 | 
+| **Nhóm 3** | Đối chứng 2 thuật toán trên tập dữ liệu hiện tại (Menu 6) | `MT10` – `MT12` | 3 | 
+| **Nhóm 4** | Thêm sản phẩm mới & chặn dữ liệu biên IEEE 754 (Menu 2) | `MT13` – `MT22` | 10 | 
+| **Nhóm 5** | Cập nhật sản phẩm 2 pha theo ID & dịch chuyển nút BST (Menu 3) | `MT23` – `MT27` | 5 | 
+| **Nhóm 6** | Xóa sản phẩm theo ID đủ 3 trường hợp `DeleteNode` (Menu 4) | `MT28` – `MT31` | 4 | 
+| **Nhóm 7** | Benchmark `1.000.000` SP, cô lập dữ liệu & thoát an toàn (Menu 7, 0) | `MT32` – `MT34` | 3 | 
+
+
+### 4.2 Kết quả thực nghiệm Benchmark (`N = 1.000.000` sản phẩm — Menu 7, `MT33`)
+
+Thực nghiệm trên tập dữ liệu giả lập `1.000.000` sản phẩm (phân bố trên `~4.991` mức giá, đã xáo trộn bằng Fisher-Yates để giữ chiều cao cây BST cân bằng quanh mức `~27`, có bước JIT Warm-up trước khi đo) tại khoảng lọc `150.000đ – 350.000đ`:
+
+| Môi trường đo (.NET 8) | Lọc giá (`BST` vs `Linear`) | Sắp xếp (`Merge` vs `Insertion`) | Tổng thời gian & Hệ số tăng tốc | 
+| ----- | ----- | ----- | ----- | 
+| **Windows** | `0,3394 ms` vs `33,9600 ms` (\~100,06x) | `22,2090 ms` vs `9758,3581 ms` (\~439,39x) | `~22,5484 ms` vs `~9792,3181 ms` (**\~434,28x**) | 
+
+
+## 5. Khai báo sử dụng công cụ AI
+
+Nhóm đã sử dụng **Gemini** để gợi ý kịch bản kiểm thử trường hợp biên theo chuẩn dấu phẩy động IEEE 754, tối ưu phương pháp đo Benchmark trong C# (JIT Warm-up, tách đồng hồ `Stopwatch`), rà soát thuật toán và hỗ trợ biên tập trình bày tài liệu `README.md` cùng báo cáo tiểu luận.
+
+Nội dung được hỗ trợ gồm: tổng hợp các ca kiểm thử dữ liệu biên (`null`, giá âm, `NaN`, `±Infinity`, khoảng giá đảo ngược), đề xuất cấu trúc tách bước đo hiệu năng trong `Program.cs`, kiểm tra tính nhất quán của điều kiện giữ tính ổn định trong `ProductSorter.cs` và biên tập khung trình bày tài liệu kỹ thuật.
+
+Nhóm đã tự kiểm chứng bằng cách trực tiếp cài đặt và chỉnh sửa toàn bộ mã nguồn C#, thực thi thủ công bộ **34 kịch bản kiểm thử (`MT01`–`MT34`)** trên giao diện Menu 7 chức năng và chạy thực nghiệm đối chứng trên tập dữ liệu `1.000.000` sản phẩm trên môi trường máy thực tế. Nhóm chịu trách nhiệm hoàn toàn về tính đúng đắn của toàn bộ mã nguồn, kết quả kiểm thử, số liệu thực nghiệm và nội dung tài liệu.
